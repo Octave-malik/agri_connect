@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Farmer Profile - AgroMovers+</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { 
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .profile-container { 
+            margin: 30px auto; 
+            max-width: 1000px; 
+        }
+        .profile-card {
+            border: none;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            background: white;
+        }
+        .profile-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 2rem;
+            text-align: center;
+            position: relative;
+        }
+        .profile-avatar {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            border: 5px solid white;
+            margin-bottom: 1rem;
+            background: rgba(255,255,255,0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+            margin: 0 auto 1rem auto;
+        }
+        .profile-tabs {
+            border-bottom: 1px solid #dee2e6;
+            background-color: #f8f9fa;
+        }
+        .nav-pills .nav-link {
+            border-radius: 25px;
+            margin: 0 5px;
+            padding: 10px 20px;
+            transition: all 0.3s ease;
+        }
+        .nav-pills .nav-link.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .form-floating > label {
+            font-weight: 500;
+        }
+        .save-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 25px;
+            padding: 12px 30px;
+            color: white;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+        .save-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+            color: white;
+        }
+        .info-card {
+            background: linear-gradient(135deg, #00b894 0%, #00a085 100%);
+            color: white;
+            border-radius: 15px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+        }
+        .security-item {
+            background-color: #f8f9fa;
+            border-radius: 10px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            border-left: 4px solid #667eea;
+        }
+        .activity-item {
+            border-left: 3px solid #28a745;
+            padding-left: 1rem;
+            margin-bottom: 1rem;
+            padding: 12px 0 12px 1rem;
+            border-bottom: 1px solid #f1f3f4;
+        }
+        .activity-item:last-child {
+            border-bottom: none;
+        }
+        .badge-role {
+            background: linear-gradient(135deg, #00b894 0%, #00cec9 100%);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+        .stat-item {
+            text-align: center;
+            padding: 1rem;
+            background: rgba(255,255,255,0.1);
+            border-radius: 10px;
+        }
+        .change-password-form {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 2rem;
+        }
+        .ward-info {
+            background: linear-gradient(135deg, #74b9ff 0%, #0984e3 100%);
+            color: white;
+            padding: 1rem;
+            border-radius: 10px;
+            margin-bottom: 1rem;
+            text-align: center;
+        }
+        .request-summary {
+            background: white;
+            border-radius: 10px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            border-left: 4px solid #00b894;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+        .status-badge {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        .status-pending { background: #fff3cd; color: #856404; }
+        .status-approved { background: #d1eddb; color: #155724; }
+        .status-rejected { background: #f8d7da; color: #721c24; }
+        
+        /* Farmer-specific styling */
+        .farmer-highlight {
+            border-left: 4px solid #00b894;
+        }
+        .farming-info {
+            background: linear-gradient(135deg, #fdcb6e 0%, #e17055 100%);
+            color: white;
+            border-radius: 15px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+        }
+    </style>
+</head>
+<body>
+
+<!-- Navigation -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+    <div class="container-fluid">
+        <a class="navbar-brand" href="/farmer/dashboard">
+            <i class="fas fa-seedling"></i> AgroMovers+
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarNav">
+            <ul class="navbar-nav me-auto">
+                <li class="nav-item"><a class="nav-link" href="/farmer/dashboard"><i class="fas fa-tachometer-alt"></i> Dashboard</a></li>
+                <li class="nav-item"><a class="nav-link" href="/farmer/equipment"><i class="fas fa-tools"></i> Equipment</a></li>
+                <li class="nav-item"><a class="nav-link" href="/farmer/request"><i class="fas fa-plus-circle"></i> New Request</a></li>
+                <li class="nav-item"><a class="nav-link" href="/farmer/my-requests"><i class="fas fa-list"></i> My Requests</a></li>
+                <li class="nav-item"><a class="nav-link" href="/farmer/feedback"><i class="fas fa-comments"></i> Feedback</a></li>
+                <li class="nav-item"><a class="nav-link" href="/farmer/announcements"><i class="fas fa-bullhorn"></i> Announcements</a></li>
+            </ul>
+            <ul class="navbar-nav">
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle active" href="#" id="farmerDropdown" role="button" data-bs-toggle="dropdown">
+                        <i class="fas fa-user-circle"></i> <span th:text="${currentFarmer?.firstName + ' ' + currentFarmer?.lastName ?: 'Farmer'}">Farmer Name</span>
+                    </a>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item active" href="/farmer/profile"><i class="fas fa-user-edit"></i> Profile</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item text-danger" href="/logout"><i class="fas fa-sign-out-alt"></i> Logout</a></li>
+                    </ul>
+                </li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<!-- Main Content -->
+<div class="container profile-container">
+
+    <!-- Error/Success Messages -->
+    <div th:if="${error}" class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="fas fa-exclamation-triangle"></i>
+        <span th:text="${error}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+
+    <div th:if="${success}" class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="fas fa-check-circle"></i>
+        <span th:text="${success}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+
+    <!-- Profile Card -->
+    <div class="card profile-card">
+        <!-- Profile Header -->
+        <div class="profile-header">
+            <div class="profile-avatar">
+                <i class="fas fa-user-tie"></i>
+            </div>
+            <h2 th:text="${currentFarmer?.firstName + ' ' + currentFarmer?.lastName ?: 'Farmer Name'}">Farmer Name</h2>
+            <p class="mb-1">
+                <span class="badge-role">
+                    <i class="fas fa-seedling"></i> FARMER
+                </span>
+            </p>
+            <p class="mb-0" th:text="${currentFarmer?.email ?: 'farmer@agri.com'}">farmer@agri.com</p>
+            
+            <!-- Quick Stats -->
+            <div class="stats-grid">
+                <div class="stat-item">
+                    <i class="fas fa-map-marker-alt fa-2x mb-2"></i>
+                    <div><strong>Ward</strong></div>
+                    <small th:text="${currentFarmer?.ward ?: 'Not specified'}">Ward Name</small>
+                </div>
+                <div class="stat-item">
+                    <i class="fas fa-clipboard-list fa-2x mb-2"></i>
+                    <div><strong>Total Requests</strong></div>
+                    <small th:text="${requestStats?.total ?: 0}">0</small>
+                </div>
+                <div class="stat-item">
+                    <i class="fas fa-check-circle fa-2x mb-2"></i>
+                    <div><strong>Approved</strong></div>
+                    <small th:text="${requestStats?.approved ?: 0}">0</small>
+                </div>
+                <div class="stat-item">
+                    <i class="fas fa-calendar-check fa-2x mb-2"></i>
+                    <div><strong>Active Since</strong></div>
+                    <small>Jan 2024</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Profile Tabs -->
+        <div class="profile-tabs">
+            <ul class="nav nav-pills nav-justified p-3" id="profileTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="personal-tab" data-bs-toggle="pill" data-bs-target="#personal" type="button">
+                        <i class="fas fa-user"></i> Personal Info
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="security-tab" data-bs-toggle="pill" data-bs-target="#security" type="button">
+                        <i class="fas fa-lock"></i> Security
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="activity-tab" data-bs-toggle="pill" data-bs-target="#activity" type="button">
+                        <i class="fas fa-chart-line"></i> My Activity
+                    </button>
+                </li>
+            </ul>
+        </div>
+
+        <!-- Tab Content -->
+        <div class="tab-content p-4" id="profileTabContent">
+            
+            <!-- Personal Information Tab -->
+            <div class="tab-pane fade show active" id="personal" role="tabpanel">
+                <div class="row">
+                    <div class="col-lg-8">
+                        <h4 class="mb-4 farmer-highlight ps-3">
+                            <i class="fas fa-user-edit text-success"></i> Personal Information
+                        </h4>
+                        
+                        <form th:action="@{/farmer/profile/update}" method="post">
+                            <div class="row g-3 mb-4">
+                                <div class="col-md-6">
+                                    <div class="form-floating">
+                                        <input type="text" class="form-control" id="firstName" name="firstName" 
+                                               th:value="${currentFarmer?.firstName}" required>
+                                        <label for="firstName"><i class="fas fa-user me-2"></i>First Name</label>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-floating">
+                                        <input type="text" class="form-control" id="lastName" name="lastName" 
+                                               th:value="${currentFarmer?.lastName}" required>
+                                        <label for="lastName"><i class="fas fa-user me-2"></i>Last Name</label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="row g-3 mb-4">
+                                <div class="col-md-6">
+                                    <div class="form-floating">
+                                        <input type="email" class="form-control" id="email" name="email" 
+                                               th:value="${currentFarmer?.email}" required>
+                                        <label for="email"><i class="fas fa-envelope me-2"></i>Email Address</label>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-floating">
+                                        <input type="tel" class="form-control" id="phone" name="phone" 
+                                               th:value="${currentFarmer?.phone}" required>
+                                        <label for="phone"><i class="fas fa-phone me-2"></i>Phone Number</label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="row g-3 mb-4">
+                                <div class="col-md-6">
+                                    <div class="form-floating">
+                                        <input type="text" class="form-control" id="username" name="username" 
+                                               th:value="${currentFarmer?.username}" required readonly>
+                                        <label for="username"><i class="fas fa-at me-2"></i>Username</label>
+                                    </div>
+                                    <small class="text-muted">Username cannot be changed</small>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-floating">
+                                        <input type="text" class="form-control" id="ward" name="ward" 
+                                               th:value="${currentFarmer?.ward}" required>
+                                        <label for="ward"><i class="fas fa-map-marker-alt me-2"></i>Ward/Location</label>
+                                    </div>
+                                    <small class="text-muted">Required for equipment distribution</small>
+                                </div>
+                            </div>
+
+                            <div class="d-flex justify-content-between">
+                                <button type="button" class="btn btn-outline-secondary" onclick="resetForm()">
+                                    <i class="fas fa-undo"></i> Reset Changes
+                                </button>
+                                <button type="submit" class="save-btn">
+                                    <i class="fas fa-save me-2"></i>Update Profile
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="col-lg-4">
+                        <div class="info-card">
+                            <h5><i class="fas fa-info-circle me-2"></i>Account Information</h5>
+                            <hr style="border-color: rgba(255,255,255,0.3);">
+                            <div class="mb-3">
+                                <strong>Role:</strong> FARMER
+                            </div>
+                            <div class="mb-3">
+                                <strong>Farmer ID:</strong> <span th:text="${currentFarmer?.id ?: 'N/A'}">#12345</span>
+                            </div>
+                            <div class="mb-3">
+                                <strong>Account Status:</strong> <span class="badge bg-success">Active</span>
+                            </div>
+                            <div class="mb-0">
+                                <strong>Last Login:</strong><br>
+                                <small th:text="${#temporals.format(#temporals.createNow(), 'dd MMM yyyy, HH:mm')}">25 Aug 2024, 14:30</small>
+                            </div>
+                        </div>
+
+                        <div class="ward-info">
+                            <h6><i class="fas fa-map-marker-alt me-2"></i>Ward Information</h6>
+                            <p class="mb-2">Current Ward: <strong th:text="${currentFarmer?.ward ?: 'Not specified'}">Ward Name</strong></p>
+                            <small>Equipment distribution is organized by ward. Ensure your ward information is accurate.</small>
+                        </div>
+
+                        <div class="card">
+                            <div class="card-header">
+                                <h6><i class="fas fa-tools me-2"></i>Quick Actions</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="d-grid gap-2">
+                                    <a href="/farmer/request" class="btn btn-outline-success btn-sm">
+                                        <i class="fas fa-plus-circle me-2"></i>New Equipment Request
+                                    </a>
+                                    <a href="/farmer/my-requests" class="btn btn-outline-primary btn-sm">
+                                        <i class="fas fa-clipboard-list me-2"></i>View My Requests
+                                    </a>
+                                    <a href="/farmer/feedback" class="btn btn-outline-warning btn-sm">
+                                        <i class="fas fa-comment-dots me-2"></i>Submit Feedback
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Security Tab -->
+            <div class="tab-pane fade" id="security" role="tabpanel">
+                <h4 class="mb-4 farmer-highlight ps-3">
+                    <i class="fas fa-shield-alt text-warning"></i> Security Settings
+                </h4>
+                
+                <div class="row">
+                    <div class="col-lg-6">
+                        <div class="change-password-form">
+                            <h5 class="mb-3"><i class="fas fa-key me-2"></i>Change Password</h5>
+                            
+                            <form th:action="@{/farmer/profile/change-password}" method="post" id="passwordForm">
+                                <div class="mb-3">
+                                    <div class="form-floating">
+                                        <input type="password" class="form-control" id="currentPassword" name="currentPassword" required>
+                                        <label for="currentPassword">Current Password</label>
+                                    </div>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <div class="form-floating">
+                                        <input type="password" class="form-control" id="newPassword" name="newPassword" 
+                                               minlength="8" required>
+                                        <label for="newPassword">New Password</label>
+                                    </div>
+                                    <small class="text-muted">Must be at least 8 characters long</small>
+                                </div>
+                                
+                                <div class="mb-4">
+                                    <div class="form-floating">
+                                        <input type="password" class="form-control" id="confirmPassword" name="confirmPassword" 
+                                               minlength="8" required>
+                                        <label for="confirmPassword">Confirm New Password</label>
+                                    </div>
+                                    <div class="invalid-feedback">Passwords do not match</div>
+                                </div>
+                                
+                                <button type="submit" class="btn btn-warning">
+                                    <i class="fas fa-lock me-2"></i>Update Password
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-6">
+                        <h5 class="mb-3"><i class="fas fa-user-shield me-2"></i>Security Overview</h5>
+                        
+                        <div class="security-item">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <strong>Password Strength</strong>
+                                    <br><small class="text-muted">Last changed 30 days ago</small>
+                                </div>
+                                <span class="badge bg-success">Strong</span>
+                            </div>
+                        </div>
+                        
+                        <div class="security-item">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <strong>Account Access</strong>
+                                    <br><small class="text-muted">Last login: Today 14:30</small>
+                                </div>
+                                <span class="badge bg-success">Secure</span>
+                            </div>
+                        </div>
+                        
+                        <div class="security-item">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <strong>Profile Completeness</strong>
+                                    <br><small class="text-muted">All required fields filled</small>
+                                </div>
+                                <span class="badge bg-info">Complete</span>
+                            </div>
+                        </div>
+
+                        <div class="farming-info">
+                            <h6><i class="fas fa-shield-alt me-2"></i>Farmer Account Security</h6>
+                            <small>
+                                <ul class="mb-0 mt-2">
+                                    <li>Keep your personal information up-to-date</li>
+                                    <li>Use a strong, unique password</li>
+                                    <li>Don't share your account credentials</li>
+                                    <li>Report any suspicious activity immediately</li>
+                                </ul>
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Activity Tab -->
+            <div class="tab-pane fade" id="activity" role="tabpanel">
+                <h4 class="mb-4 farmer-highlight ps-3">
+                    <i class="fas fa-chart-line text-info"></i> My Farming Activity
+                </h4>
+                
+                <div class="row">
+                    <div class="col-lg-8">
+                        <h5 class="mb-3">Recent Equipment Requests</h5>
+                        
+                        <div th:if="${recentActivity != null and !recentActivity.empty}">
+                            <div th:each="activity : ${recentActivity}" class="activity-item">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div class="flex-grow-1">
+                                        <strong th:text="${activity.description}">Requested Maize Seeds</strong>
+                                        <br><small class="text-muted" th:text="${activity.purpose}">For planting season preparation</small>
+                                    </div>
+                                    <div class="text-end">
+                                        <span class="status-badge ms-2" 
+                                              th:classappend="'status-' + ${activity.statusClass}"
+                                              th:text="${activity.status}">Approved</span>
+                                        <br><small class="text-muted" th:text="${activity.date}">2 hours ago</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div th:if="${recentActivity == null or recentActivity.empty}" class="text-center py-4 text-muted">
+                            <i class="fas fa-inbox fa-3x mb-3 opacity-25"></i>
+                            <p class="mb-0">No equipment requests yet</p>
+                            <small>Your equipment request history will appear here</small>
+                            <div class="mt-3">
+                                <a href="/farmer/request" class="btn btn-success btn-sm">
+                                    <i class="fas fa-plus-circle me-1"></i>Make Your First Request
+                                </a>
+                            </div>
+                        </div>
+
+                        <div class="text-center mt-4" th:if="${requestStats?.total > 5}">
+                            <a href="/farmer/my-requests" class="btn btn-outline-primary">
+                                <i class="fas fa-history me-2"></i>View All My Requests
+                            </a>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-4">
+                        <h5 class="mb-3">Request Summary</h5>
+                        
+                        <div class="request-summary">
+                            <div class="text-center">
+                                <i class="fas fa-clipboard-list fa-3x text-primary mb-3"></i>
+                                <h3 class="text-success" th:text="${requestStats?.total ?: 0}">0</h3>
+                                <p class="text-muted mb-0">Total Requests</p>
+                            </div>
+                        </div>
+                        
+                        <div class="request-summary">
+                            <div class="text-center">
+                                <i class="fas fa-clock fa-3x text-warning mb-3"></i>
+                                <h3 class="text-warning" th:text="${requestStats?.pending ?: 0}">0</h3>
+                                <p class="text-muted mb-0">Pending Approval</p>
+                            </div>
+                        </div>
+                        
+                        <div class="request-summary">
+                            <div class="text-center">
+                                <i class="fas fa-check-circle fa-3x text-success mb-3"></i>
+                                <h3 class="text-success" th:text="${requestStats?.approved ?: 0}">0</h3>
+                                <p class="text-muted mb-0">Approved Requests</p>
+                            </div>
+                        </div>
+
+                        <div class="card mt-3">
+                            <div class="card-header">
+                                <h6><i class="fas fa-info-circle me-2"></i>Season Information</h6>
+                            </div>
+                            <div class="card-body">
+                                <p><strong>Current Season:</strong></p>
+                                <span class="badge bg-info" th:text="${currentSeason ?: 'Unknown Season'}">Long Rains Season</span>
+                                <hr>
+                                <small class="text-muted">
+                                    Equipment availability may vary by season. Check the equipment catalog for current availability.
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Back to Dashboard -->
+    <div class="text-center mt-4">
+        <a href="/farmer/dashboard" class="btn btn-outline-secondary">
+            <i class="fas fa-arrow-left me-2"></i>Back to Dashboard
+        </a>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Password confirmation validation
+    const passwordForm = document.getElementById('passwordForm');
+    const newPassword = document.getElementById('newPassword');
+    const confirmPassword = document.getElementById('confirmPassword');
+    
+    function validatePassword() {
+        if (newPassword.value !== confirmPassword.value) {
+            confirmPassword.setCustomValidity("Passwords don't match");
+            confirmPassword.classList.add('is-invalid');
+        } else {
+            confirmPassword.setCustomValidity('');
+            confirmPassword.classList.remove('is-invalid');
+        }
+    }
+    
+    if (newPassword && confirmPassword) {
+        newPassword.addEventListener('input', validatePassword);
+        confirmPassword.addEventListener('input', validatePassword);
+        
+        passwordForm.addEventListener('submit', function(e) {
+            if (newPassword.value !== confirmPassword.value) {
+                e.preventDefault();
+                validatePassword();
+            }
+        });
+    }
+    
+    // Auto-dismiss alerts
+    document.querySelectorAll('.alert-dismissible').forEach(alert => {
+        setTimeout(() => {
+            if (bootstrap.Alert.getOrCreateInstance) {
+                new bootstrap.Alert(alert).close();
+            }
+        }, 5000);
+    });
+});
+
+// Reset form function
+function resetForm() {
+    if (confirm('Are you sure you want to reset all changes?')) {
+        document.querySelector('form').reset();
+        // Reload to get original values
+        location.reload();
+    }
+}
+
+// Phone number formatting for Kenyan numbers
+document.getElementById('phone').addEventListener('input', function(e) {
+    let value = e.target.value.replace(/\D/g, '');
+    if (value.length > 0 && !value.startsWith('254')) {
+        if (value.startsWith('0')) {
+            value = '254' + value.substring(1);
+        } else if (value.startsWith('7') || value.startsWith('1')) {
+            value = '254' + value;
+        }
+    }
+    e.target.value = '+' + value;
+});
+
+// Form validation
+document.querySelector('form').addEventListener('submit', function(e) {
+    const ward = document.getElementById('ward');
+    const email = document.getElementById('email');
+    const phone = document.getElementById('phone');
+    
+    // Ward validation - required for farmers
+    if (!ward.value || ward.value.trim() === '') {
+        e.preventDefault();
+        alert('Ward is required for equipment distribution. Please specify your ward.');
+        ward.focus();
+        return;
+    }
+    
+    // Email validation
+    if (!email.value.includes('@')) {
+        e.preventDefault();
+        alert('Please enter a valid email address.');
+        email.focus();
+        return;
+    }
+    
+    // Phone validation for Kenyan numbers
+    if (!phone.value.startsWith('+254') || phone.value.length < 13) {
+        e.preventDefault();
+        alert('Please enter a valid Kenyan phone number (e.g., +254712345678).');
+        phone.focus();
+        return;
+    }
+});
+
+// Ward auto-suggestion (basic implementation)
+const commonWards = [
+    'Mai Mahiu', 'Lake View', 'Viwandani', 'Naivasha East', 'Nakuru Town',
+    'Gilgil', 'Molo', 'Njoro', 'Rongai', 'Subukia'
+];
+
+const wardInput = document.getElementById('ward');
+wardInput.addEventListener('input', function() {
+    // Simple auto-complete suggestion could be implemented here
+    // For now, we'll just validate against common wards
+    const value = this.value.toLowerCase();
+    const suggestions = commonWards.filter(ward => 
+        ward.toLowerCase().includes(value)
+    );
+    
+    // You could show suggestions in a dropdown here
+    // This is a simplified version
+});
+
+document.querySelector('form').addEventListener('submit', function(e) {
+    const wardInput = document.getElementById('ward');
+    if (!wardInput.value || wardInput.value.trim() === '') {
+        e.preventDefault();
+        alert('Ward information is required for equipment distribution.');
+        wardInput.focus();
+    }
+});
+</script>
+</body>
+</html>

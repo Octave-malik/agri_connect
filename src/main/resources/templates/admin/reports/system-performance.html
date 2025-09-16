@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>System Performance Report - AgroMovers+</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { background-color: #f8f9fa; }
+        .container { margin-top: 40px; max-width: 1200px; }
+        .card-icon { font-size: 2rem; }
+        .navbar-brand { font-weight: bold; font-size: 1.5rem; }
+        .status-approved { color: #198754; }
+        .status-pending { color: #ffc107; }
+        .status-rejected { color: #dc3545; }
+        .performance-metric {
+            padding: 1.5rem;
+            border-radius: 10px;
+            background: linear-gradient(45deg, #6f42c1, #8e44ad);
+            color: white;
+            text-align: center;
+        }
+        .metric-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 15px;
+            font-size: 1.5rem;
+        }
+    </style>
+</head>
+<body>
+
+<!-- Navigation -->
+<nav class="navbar navbar-dark bg-dark">
+    <div class="container-fluid">
+        <a class="navbar-brand" href="/admin/reports">
+            <i class="fas fa-seedling"></i> AgroMovers+
+        </a>
+        <ul class="navbar-nav ms-auto d-flex flex-row">
+            <li class="nav-item"><a class="nav-link text-danger" href="/logout"><i class="fas fa-sign-out-alt"></i> Logout</a></li>
+        </ul>
+    </div>
+</nav>
+
+<!-- Main Content -->
+<div class="container">
+    <div class="text-center mb-4">
+        <h2><i class="fas fa-chart-area" style="color: #6f42c1;"></i> System Performance Overview</h2>
+        <p class="text-muted">Comprehensive system analytics and key performance indicators</p>
+    </div>
+
+    <!-- Error Display -->
+    <div th:if="${error}" class="alert alert-danger" role="alert">
+        <i class="fas fa-exclamation-triangle"></i> <span th:text="${error}"></span>
+    </div>
+
+    <!-- Key Performance Metrics -->
+    <div class="row mb-4">
+        <div class="col-lg-3 col-md-6 mb-3">
+            <div class="performance-metric">
+                <div class="metric-icon">
+                    <i class="fas fa-clipboard-list"></i>
+                </div>
+                <h3 th:text="${totalRequests ?: '0'}">0</h3>
+                <small>Total Requests</small>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6 mb-3">
+            <div class="performance-metric" style="background: linear-gradient(45deg, #28a745, #20c997);">
+                <div class="metric-icon">
+                    <i class="fas fa-check-circle"></i>
+                </div>
+                <h3 th:text="${approvedRequests ?: '0'}">0</h3>
+                <small>Approved Requests</small>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6 mb-3">
+            <div class="performance-metric" style="background: linear-gradient(45deg, #ffc107, #fd7e14);">
+                <div class="metric-icon">
+                    <i class="fas fa-clock"></i>
+                </div>
+                <h3 th:text="${pendingRequests ?: '0'}">0</h3>
+                <small>Pending Requests</small>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6 mb-3">
+            <div class="performance-metric" style="background: linear-gradient(45deg, #dc3545, #e74c3c);">
+                <div class="metric-icon">
+                    <i class="fas fa-times-circle"></i>
+                </div>
+                <h3 th:text="${rejectedRequests ?: '0'}">0</h3>
+                <small>Rejected Requests</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- System Statistics Grid -->
+    <div class="row mb-4">
+        <!-- Request Status Breakdown -->
+        <div class="col-lg-6 mb-4">
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white">
+                    <i class="fas fa-chart-pie"></i> Request Status Distribution
+                </div>
+                <div class="card-body">
+                    <div class="row text-center">
+                        <div class="col-4">
+                            <div class="text-success">
+                                <i class="fas fa-check-circle fa-2x"></i>
+                                <h4 class="mt-2" th:text="${approvedRequests ?: '0'}">0</h4>
+                                <small>Approved</small>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="text-warning">
+                                <i class="fas fa-clock fa-2x"></i>
+                                <h4 class="mt-2" th:text="${pendingRequests ?: '0'}">0</h4>
+                                <small>Pending</small>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="text-danger">
+                                <i class="fas fa-times-circle fa-2x"></i>
+                                <h4 class="mt-2" th:text="${rejectedRequests ?: '0'}">0</h4>
+                                <small>Rejected</small>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Progress Bar for Approval Rate -->
+                    <div class="mt-3" th:with="safeApprovalRate=${approvalRate != null ? approvalRate : 0}">
+                        <div class="d-flex justify-content-between mb-1">
+                            <small>Overall Approval Rate</small>
+                            <small th:text="${#numbers.formatDecimal(safeApprovalRate, 1, 1) + '%'}">0%</small>
+                        </div>
+                        <div class="progress" style="height: 8px;">
+                            <div class="progress-bar bg-success" role="progressbar"
+                                 th:style="'width: ' + ${safeApprovalRate} + '%'"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- User Statistics -->
+        <div class="col-lg-6 mb-4">
+            <div class="card shadow-sm">
+                <div class="card-header bg-info text-white">
+                    <i class="fas fa-users"></i> User Statistics
+                </div>
+                <div class="card-body">
+                    <div class="row text-center">
+                        <div class="col-6">
+                            <div class="text-primary">
+                                <i class="fas fa-user-friends fa-2x"></i>
+                                <h4 class="mt-2" th:text="${totalFarmers ?: '0'}">0</h4>
+                                <small>Farmers</small>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="text-secondary">
+                                <i class="fas fa-user-tie fa-2x"></i>
+                                <h4 class="mt-2" th:text="${totalOfficers ?: '0'}">0</h4>
+                                <small>Officers</small>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Active Users Bar -->
+                    <div class="mt-3" th:with="safeActiveUsersPercentage=${activeUsersPercentage != null ? activeUsersPercentage : 0}">
+                        <div class="d-flex justify-content-between mb-1">
+                            <small>Active Users This Month</small>
+                            <small th:text="${activeUsers ?: '0'}">0</small>
+                        </div>
+                        <div class="progress" style="height: 8px;">
+                            <div class="progress-bar bg-info" role="progressbar"
+                                 th:style="'width: ' + ${safeActiveUsersPercentage} + '%'"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- System Health Summary Table -->
+    <div class="card shadow-sm">
+        <div class="card-header" style="background-color: #6f42c1; color: white;">
+            <i class="fas fa-tachometer-alt"></i> System Health Summary
+        </div>
+        <div class="card-body p-0">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th><i class="fas fa-info-circle"></i> Metric</th>
+                        <th class="text-center"><i class="fas fa-hashtag"></i> Value</th>
+                        <th><i class="fas fa-chart-line"></i> Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>
+                            <div class="d-flex align-items-center">
+                                <i class="fas fa-clipboard-list text-primary me-2"></i>
+                                <span>Total Equipment Requests</span>
+                            </div>
+                        </td>
+                        <td class="text-center">
+                            <span class="badge bg-primary fs-6" th:text="${totalRequests ?: '0'}">0</span>
+                        </td>
+                        <td>
+                            <span class="badge bg-light text-dark">Active</span>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <div class="d-flex align-items-center">
+                                <i class="fas fa-comments text-warning me-2"></i>
+                                <span>Feedback Submissions</span>
+                            </div>
+                        </td>
+                        <td class="text-center">
+                            <span class="badge bg-warning fs-6" th:text="${totalFeedback ?: '0'}">0</span>
+                        </td>
+                        <td>
+                            <span class="badge bg-light text-dark">Active</span>
+                        </td>
+                    </tr>
+                    <tr th:with="safeApprovalRate=${approvalRate != null ? approvalRate : 0}">
+                        <td>
+                            <div class="d-flex align-items-center">
+                                <i class="fas fa-percentage text-success me-2"></i>
+                                <span>System Approval Rate</span>
+                            </div>
+                        </td>
+                        <td class="text-center">
+                            <span class="badge bg-success fs-6" th:text="${approvalRate != null ? #numbers.formatDecimal(approvalRate, 1, 1) + '%' : '0%'}">0%</span>
+                        </td>
+                        <td>
+                            <span class="badge bg-success" th:if="${safeApprovalRate >= 80}" th:text="'Excellent'">Excellent</span>
+                            <span class="badge bg-warning" th:if="${safeApprovalRate >= 60 and safeApprovalRate < 80}" th:text="'Good'">Good</span>
+                            <span class="badge bg-danger" th:if="${safeApprovalRate < 60}" th:text="'Needs Improvement'">Needs Improvement</span>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <div class="d-flex align-items-center">
+                                <i class="fas fa-clock text-info me-2"></i>
+                                <span>Average Processing Time</span>
+                            </div>
+                        </td>
+                        <td class="text-center">
+                            <span class="badge bg-info fs-6" th:text="${avgProcessingTime != null ? avgProcessingTime + ' days' : 'N/A'}">N/A</span>
+                        </td>
+                        <td>
+                            <span class="badge bg-light text-dark">Monitored</span>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

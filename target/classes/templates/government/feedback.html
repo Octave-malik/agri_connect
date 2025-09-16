@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <title>Feedback (Read-Only) - AgroMovers+</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <style>
+    body { background-color: #f8f9fa; }
+    .feedback-container { margin: 20px auto; max-width: 1400px; }
+
+    .filter-card {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border-radius: 15px;
+      padding: 1.5rem;
+      margin-bottom: 2rem;
+    }
+    .feedback-card {
+      border: none;
+      border-radius: 12px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+      margin-bottom: 1rem;
+      transition: all 0.3s ease;
+    }
+    .feedback-card:hover { transform: translateY(-2px); box-shadow: 0 4px 20px rgba(0,0,0,0.15); }
+
+    .farmer-info { display: flex; align-items: center; margin-bottom: .5rem; }
+    .farmer-avatar {
+      width: 40px; height: 40px; border-radius: 50%;
+      background: linear-gradient(45deg, #4CAF50, #45a049);
+      display: flex; align-items: center; justify-content: center;
+      color: white; font-weight: bold; margin-right: .75rem;
+    }
+
+    .status-approved { border-left: 4px solid #28a745; }
+    .status-rejected { border-left: 4px solid #dc3545; }
+    .status-pending { border-left: 4px solid #ffc107; }
+
+    .season-tag {
+      background-color: #e9ecef; color: #495057;
+      padding: .25rem .75rem; border-radius: 15px; font-size: .75rem;
+      display: inline-block; margin-right: .5rem;
+    }
+
+    .feedback-text {
+      background-color: #f8f9fa; padding: 1rem; border-radius: 8px;
+      border-left: 4px solid #007bff; margin: .75rem 0 0 0; font-style: italic;
+    }
+
+    .badge-status {
+      padding: .4rem .8rem; border-radius: 20px; font-size: .8rem; font-weight: 600;
+    }
+    .badge-approved { background-color: #d1edff; color: #0c5460; }
+    .badge-pending  { background-color: #fff3cd; color: #856404; }
+    .badge-rejected { background-color: #f8d7da; color: #721c24; }
+  </style>
+</head>
+<body>
+
+<!-- Nav -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+  <div class="container-fluid">
+    <a class="navbar-brand" href="/government/dashboard">
+      <i class="fas fa-seedling"></i> AgroMovers+
+    </a>
+    <div class="collapse navbar-collapse">
+      <ul class="navbar-nav ms-auto">
+        <li class="nav-item"><a class="nav-link" href="/government/dashboard"><i class="fas fa-tachometer-alt"></i> Dashboard</a></li>
+        <li class="nav-item"><a class="nav-link" href="/government/requests"><i class="fas fa-clipboard-list"></i> Requests</a></li>
+        <li class="nav-item"><a class="nav-link" href="/government/distributions"><i class="fas fa-truck"></i> Distributions</a></li>
+        <li class="nav-item"><a class="nav-link" href="/government/inventory"><i class="fas fa-warehouse"></i> Inventory</a></li>
+        <li class="nav-item"><a class="nav-link" href="/government/returns"><i class="fas fa-undo"></i> Returns</a></li>
+        <li class="nav-item"><a class="nav-link active" href="/government/feedback"><i class="fas fa-comments"></i> Feedback</a></li>
+        <li class="nav-item"><a class="nav-link" href="/government/announcements"><i class="fas fa-bullhorn"></i> Announcements</a></li>
+        <li class="nav-item dropdown">
+          <a class="nav-link dropdown-toggle" href="#" id="officerDropdown" role="button" data-bs-toggle="dropdown">
+            <i class="fas fa-user-circle"></i>
+            <span th:text="${currentOfficer?.firstName + ' ' + currentOfficer?.lastName ?: 'Officer'}">Officer</span>
+          </a>
+          <ul class="dropdown-menu">
+            <li><a class="dropdown-item" href="/government/profile"><i class="fas fa-user-edit"></i> Profile</a></li>
+            <li><hr class="dropdown-divider" /></li>
+            <li><a class="dropdown-item text-danger" href="/logout"><i class="fas fa-sign-out-alt"></i> Logout</a></li>
+          </ul>
+        </li>
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<!-- Main -->
+<div class="container feedback-container">
+
+  <!-- Header -->
+  <div class="row mb-4">
+    <div class="col-12 d-flex justify-content-between align-items-center">
+      <div>
+        <h2 class="text-dark mb-1"><i class="fas fa-comments text-primary"></i> Farmer Feedback (Read-Only)</h2>
+        <p class="text-muted mb-0">View and monitor farmer feedback across all seasons</p>
+      </div>
+      <div>
+        <a href="/government/dashboard" class="btn btn-outline-secondary">
+          <i class="fas fa-arrow-left"></i> Back to Dashboard
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Alerts -->
+  <div th:if="${error}" class="alert alert-danger alert-dismissible fade show" role="alert">
+    <i class="fas fa-exclamation-triangle"></i> <span th:text="${error}"></span>
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+  </div>
+
+  <div th:if="${success}" class="alert alert-success alert-dismissible fade show" role="alert">
+    <i class="fas fa-check-circle"></i> <span th:text="${success}"></span>
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+  </div>
+
+  <!-- Filter/Stats -->
+  <div class="filter-card">
+    <div class="row align-items-center g-3">
+      <div class="col-lg-8">
+        <h4 class="mb-2">Feedback Overview</h4>
+        <div class="row">
+          <div class="col-md-3 text-center">
+            <h3 class="mb-1" id="metricTotal" th:text="${totalFeedback ?: 0}">0</h3>
+            <small>Total Feedback</small>
+          </div>
+          <div class="col-md-3 text-center">
+            <h3 class="mb-1" id="metricApproved" th:text="${approvedFeedback ?: 0}">0</h3>
+            <small>Approved</small>
+          </div>
+          <div class="col-md-3 text-center">
+            <h3 class="mb-1" id="metricPending" th:text="${pendingFeedback ?: 0}">0</h3>
+            <small>Pending</small>
+          </div>
+          <div class="col-md-3 text-center">
+            <h3 class="mb-1" id="metricRejected" th:text="${rejectedFeedback ?: 0}">0</h3>
+            <small>Rejected</small>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-4 text-end">
+        <div class="d-flex gap-2 justify-content-lg-end flex-wrap">
+          <div class="input-group" style="max-width: 240px;">
+            <span class="input-group-text"><i class="fas fa-search"></i></span>
+            <input id="searchFeedback" class="form-control" placeholder="Search farmer..." />
+          </div>
+          <select id="statusFilter" class="form-select" style="max-width: 160px;">
+            <option value="">All Status</option>
+            <option value="approved">Approved</option>
+            <option value="pending">Pending</option>
+            <option value="rejected">Rejected</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Feedback List -->
+  <div class="row" id="feedbackContainer">
+    <div th:if="${feedbackList != null and !#lists.isEmpty(feedbackList)}">
+      <div class="col-lg-6 mb-4 feedback-item"
+           th:each="feedback : ${feedbackList}"
+           th:data-farmer="${#strings.toLowerCase(feedback.farmer.firstName + ' ' + feedback.farmer.lastName)}"
+           th:data-status="${feedback.approved == null ? 'pending' : (feedback.approved ? 'approved' : 'rejected')}">
+
+        <div class="card feedback-card"
+             th:classappend="${feedback.approved == null ? 'status-pending' : (feedback.approved ? 'status-approved' : 'status-rejected')}">
+          <div class="card-body">
+            <!-- Farmer Info -->
+            <div class="farmer-info">
+              <div class="farmer-avatar"
+                   th:text="${#strings.substring(feedback.farmer.firstName,0,1) + #strings.substring(feedback.farmer.lastName,0,1)}">FN</div>
+              <div class="flex-grow-1">
+                <strong th:text="${feedback.farmer.firstName + ' ' + feedback.farmer.lastName}">Farmer Name</strong><br/>
+                <small class="text-muted">
+                  <i class="fas fa-calendar"></i>
+                  <span th:text="${#temporals.format(feedback.createdAt, 'dd MMM yyyy HH:mm')}">Date</span>
+                  <span th:if="${feedback.farmer.ward != null}">
+                    • <i class="fas fa-map-marker-alt"></i> 
+                    <span th:text="${feedback.farmer.ward}">Ward</span>
+                  </span>
+                </small>
+              </div>
+              <div class="text-end">
+                <span class="badge-status"
+                      th:classappend="${feedback.approved == null ? ' badge-pending' : (feedback.approved ? ' badge-approved' : ' badge-rejected')}">
+                  <span th:text="${feedback.approved == null ? 'Pending Review' : (feedback.approved ? 'Approved' : 'Rejected')}">Status</span>
+                </span>
+              </div>
+            </div>
+
+            <!-- Season Info (if available) -->
+            <div class="mb-2" th:if="${feedback.season != null}">
+              <span class="season-tag">
+                <i class="fas fa-leaf"></i>
+                <span th:text="${feedback.season.name}">Season</span>
+              </span>
+              <span class="season-tag" th:if="${feedback.season.startDate != null and feedback.season.endDate != null}">
+                <i class="fas fa-calendar-alt"></i>
+                <span th:text="'Month ' + ${feedback.season.startDate} + '-' + ${feedback.season.endDate}">Duration</span>
+              </span>
+            </div>
+
+            <!-- Feedback Content -->
+            <div class="feedback-text">
+              <strong>Farmer Feedback:</strong>
+              <p class="mb-0" th:text="${feedback.content}">
+                This is the farmer's feedback comment about the service or season.
+              </p>
+            </div>
+
+            <!-- Additional Info -->
+            <div class="mt-2" th:if="${feedback.farmer.phone != null}">
+              <small class="text-muted">
+                <i class="fas fa-phone"></i> Contact: <span th:text="${feedback.farmer.phone}">Phone</span>
+              </small>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Empty State -->
+    <div th:if="${feedbackList == null or #lists.isEmpty(feedbackList)}" class="col-12 text-center py-5">
+      <i class="fas fa-comments fa-4x text-muted mb-3"></i>
+      <h4 class="text-muted">No Feedback Available</h4>
+      <p class="text-muted">No farmer feedback has been submitted yet.</p>
+      <a href="/government/requests" class="btn btn-primary">
+        <i class="fas fa-clipboard-list"></i> Review Recent Activities
+      </a>
+    </div>
+  </div>
+
+  <!-- Footer Actions -->
+  <div class="row mt-4 pt-4 border-top" th:if="${feedbackList != null and !#lists.isEmpty(feedbackList)}">
+    <div class="col-12 text-center">
+      <div class="btn-group" role="group">
+        <button id="btnExport" class="btn btn-outline-info">
+          <i class="fas fa-download"></i> Export CSV
+        </button>
+        <button onclick="window.print()" class="btn btn-outline-secondary">
+          <i class="fas fa-print"></i> Print
+        </button>
+        <a href="/government/help" class="btn btn-outline-info">
+          <i class="fas fa-question-circle"></i> Help
+        </a>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const items = () => Array.from(document.querySelectorAll('.feedback-item'));
+  const $search = document.getElementById('searchFeedback');
+  const $status = document.getElementById('statusFilter');
+
+  function filter() {
+    const q = ($search.value || '').toLowerCase();
+    const s = $status.value;
+
+    items().forEach(el => {
+      const farmer = el.dataset.farmer || '';
+      const status = el.dataset.status || '';
+      const matchesQ = farmer.includes(q);
+      const matchesS = !s || s === status;
+
+      el.style.display = (matchesQ && matchesS) ? 'block' : 'none';
+    });
+
+    updateVisibleMetrics();
+  }
+
+  function updateVisibleMetrics() {
+    const visible = items().filter(el => el.style.display !== 'none');
+    let approved = 0, pending = 0, rejected = 0;
+
+    visible.forEach(el => {
+      const status = el.dataset.status;
+      if (status === 'approved') approved++;
+      else if (status === 'pending') pending++;
+      else if (status === 'rejected') rejected++;
+    });
+
+    // Don't update total as it shows overall count
+    document.getElementById('metricApproved').textContent = approved;
+    document.getElementById('metricPending').textContent = pending;
+    document.getElementById('metricRejected').textContent = rejected;
+  }
+
+  // Event listeners
+  $search.addEventListener('input', filter);
+  $status.addEventListener('change', filter);
+
+  // Export functionality
+  document.getElementById('btnExport').addEventListener('click', () => {
+    const visible = items().filter(el => el.style.display !== 'none');
+    let csv = 'Date,Farmer,Status,Season,Content\n';
+    
+    visible.forEach(el => {
+      const card = el.querySelector('.feedback-card');
+      const farmer = (card.querySelector('.farmer-info strong')?.textContent || '').trim();
+      const status = el.dataset.status.toUpperCase();
+      const season = (card.querySelector('.season-tag')?.textContent || 'N/A').trim();
+      const date = (card.querySelector('.fa-calendar')?.parentElement?.textContent || '').trim();
+      const content = (card.querySelector('.feedback-text p')?.textContent || '').replace(/"/g,'""');
+
+      csv += `"${date}","${farmer}","${status}","${season}","${content}"\n`;
+    });
+
+    const blob = new Blob([csv], {type:'text/csv'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'feedback_' + new Date().toISOString().split('T')[0] + '.csv';
+    document.body.appendChild(a); 
+    a.click(); 
+    a.remove();
+    URL.revokeObjectURL(url);
+  });
+
+  // Initial metrics update
+  updateVisibleMetrics();
+});
+</script>
+</body>
+</html>

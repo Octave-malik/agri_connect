@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Reports Dashboard - AgroMovers+</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { background-color: #f8f9fa; }
+        .reports-container { margin: 40px auto; max-width: 1200px; }
+        .report-card {
+            transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+            border: none;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+        .report-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+        }
+        .card-icon { font-size: 2.5rem; margin-bottom: 15px; }
+        .border-accent-primary { border-left: 5px solid #0d6efd; }
+        .border-accent-success { border-left: 5px solid #198754; }
+        .border-accent-warning { border-left: 5px solid #ffc107; }
+        .border-accent-danger { border-left: 5px solid #dc3545; }
+        .border-accent-info { border-left: 5px solid #0dcaf0; }
+        .border-accent-purple { border-left: 5px solid #6f42c1; }
+        .text-decoration-none:hover { text-decoration: none !important; }
+        .navbar-brand { font-weight: bold; font-size: 1.5rem; }
+    </style>
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+    <div class="container-fluid">
+        <a class="navbar-brand" href="/admin/dashboard">
+            <i class="fas fa-seedling"></i> AgroMovers+
+        </a>
+        <div class="collapse navbar-collapse">
+            <ul class="navbar-nav ms-auto">
+                <li class="nav-item"><a class="nav-link" href="/admin/dashboard"><i class="fas fa-tachometer-alt"></i> Dashboard</a></li>
+                <li class="nav-item"><a class="nav-link active" href="/admin/reports"><i class="fas fa-chart-line"></i> Reports</a></li>
+                <li class="nav-item"><a class="nav-link text-danger" href="/logout"><i class="fas fa-sign-out-alt"></i> Logout</a></li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<div class="container reports-container">
+
+    <div class="row mb-5">
+        <div class="col-12">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <h2 class="mb-2"><i class="fas fa-chart-line text-primary"></i> Reports Dashboard</h2>
+                    <p class="text-muted mb-0">Comprehensive analytics and insights for agricultural distribution system</p>
+                </div>
+                <div class="text-end">
+                    <small class="text-muted">
+                        <i class="fas fa-clock"></i>
+                        Last updated: <span th:text="${#temporals.format(#temporals.createNow(), 'dd MMM yyyy, HH:mm')}"></span>
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div th:if="${error}" class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="fas fa-exclamation-triangle"></i>
+        <span th:text="${error}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+
+    <!-- Quick Stats Section (Moved above reports) -->
+    <div class="row mb-5">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0"><i class="fas fa-info-circle text-primary"></i> Quick System Statistics</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row text-center">
+                        <div class="col-md-3 mb-3">
+                            <div class="d-flex flex-column">
+                                <span class="fs-4 fw-bold text-primary" th:text="${totalRequests ?: '0'}">0</span>
+                                <small class="text-muted">Total Requests</small>
+                            </div>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <div class="d-flex flex-column">
+                                <span class="fs-4 fw-bold text-success" th:text="${totalFeedback ?: '0'}">0</span>
+                                <small class="text-muted">Feedback Entries</small>
+                            </div>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <div class="d-flex flex-column">
+                                <span class="fs-4 fw-bold text-info" th:text="${totalFarmers ?: '0'}">0</span>
+                                <small class="text-muted">Registered Farmers</small>
+                            </div>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <div class="d-flex flex-column">
+                                <span class="fs-4 fw-bold text-warning" th:text="${totalOfficers ?: '0'}">0</span>
+                                <small class="text-muted">Active Officers</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div th:if="${pendingRequests > 0 or pendingFeedback > 0}" class="alert alert-warning mt-3" role="alert">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <strong>Attention Required:</strong>
+                        <span th:if="${pendingRequests > 0}">
+                            <span th:text="${pendingRequests}"></span> pending equipment requests
+                        </span>
+                        <span th:if="${pendingRequests > 0 and pendingFeedback > 0}"> and </span>
+                        <span th:if="${pendingFeedback > 0}">
+                            <span th:text="${pendingFeedback}"></span> pending feedback reviews
+                        </span>
+                        need your attention.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Reports Grid -->
+    <div class="row g-4">
+        <div class="col-lg-4 col-md-6">
+            <a th:href="@{/admin/reports/equipment-usage}" class="text-decoration-none">
+                <div class="card report-card h-100 border-accent-success">
+                    <div class="card-body text-center">
+                        <div class="card-icon text-success"><i class="fas fa-tractor"></i></div>
+                        <h5 class="card-title text-dark">Equipment Usage</h5>
+                        <p class="card-text text-muted">Track which agricultural equipment is most frequently requested and utilized by farmers.</p>
+                        <div class="mt-3">
+                            <span class="badge bg-success-subtle text-success"><i class="fas fa-chart-bar"></i> Usage Analytics</span>
+                        </div>
+                    </div>
+                </div>
+            </a>
+        </div>
+
+        <div class="col-lg-4 col-md-6">
+            <a th:href="@{/admin/reports/users}" class="text-decoration-none">
+                <div class="card report-card h-100 border-accent-primary">
+                    <div class="card-body text-center">
+                        <div class="card-icon text-primary"><i class="fas fa-users"></i></div>
+                        <h5 class="card-title text-dark">User Roles Overview</h5>
+                        <p class="card-text text-muted">Compare the number of Farmers, Government Officers, and Admins in the system.</p>
+                        <div class="mt-3">
+                            <span class="badge bg-primary-subtle text-primary">
+                                <i class="fas fa-user-friends"></i> User Distribution
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </a>
+        </div>
+
+        <div class="col-lg-4 col-md-6">
+            <a th:href="@{/admin/reports/equipment-requests}" class="text-decoration-none">
+                <div class="card report-card h-100 border-accent-primary">
+                    <div class="card-body text-center">
+                        <div class="card-icon text-primary"><i class="fas fa-calendar-week"></i></div>
+                        <h5 class="card-title text-dark">Seasonal Distribution</h5>
+                        <p class="card-text text-muted">Analyze equipment request patterns across different agricultural seasons.</p>
+                        <div class="mt-3">
+                            <span class="badge bg-primary-subtle text-primary"><i class="fas fa-calendar-alt"></i> Seasonal Trends</span>
+                        </div>
+                    </div>
+                </div>
+            </a>
+        </div>
+
+        <div class="col-lg-4 col-md-6">
+            <a th:href="@{/admin/reports/officer-activity}" class="text-decoration-none">
+                <div class="card report-card h-100 border-accent-warning">
+                    <div class="card-body text-center">
+                        <div class="card-icon text-warning"><i class="fas fa-user-tie"></i></div>
+                        <h5 class="card-title text-dark">Officer Performance</h5>
+                        <p class="card-text text-muted">Review approval statistics and workload distribution among government officers.</p>
+                        <div class="mt-3">
+                            <span class="badge bg-warning-subtle text-warning"><i class="fas fa-user-check"></i> Performance Metrics</span>
+                        </div>
+                    </div>
+                </div>
+            </a>
+        </div>
+
+        <div class="col-lg-4 col-md-6">
+            <a th:href="@{/admin/reports/feedback}" class="text-decoration-none">
+                <div class="card report-card h-100 border-accent-danger">
+                    <div class="card-body text-center">
+                        <div class="card-icon text-danger"><i class="fas fa-comments"></i></div>
+                        <h5 class="card-title text-dark">Feedback Trends</h5>
+                        <p class="card-text text-muted">Analyze farmer feedback patterns, approval rates, and satisfaction metrics.</p>
+                        <div class="mt-3">
+                            <span class="badge bg-danger-subtle text-danger"><i class="fas fa-chart-pie"></i> Feedback Analytics</span>
+                        </div>
+                    </div>
+                </div>
+            </a>
+        </div>
+
+        <div class="col-lg-4 col-md-6">
+            <a th:href="@{/admin/reports/farmer-participation}" class="text-decoration-none">
+                <div class="card report-card h-100 border-accent-info">
+                    <div class="card-body text-center">
+                        <div class="card-icon text-info"><i class="fas fa-users"></i></div>
+                        <h5 class="card-title text-dark">Farmer Participation</h5>
+                        <p class="card-text text-muted">Track farmer engagement levels through equipment requests and feedback submission.</p>
+                        <div class="mt-3">
+                            <span class="badge bg-info-subtle text-info"><i class="fas fa-chart-line"></i> Engagement Metrics</span>
+                        </div>
+                    </div>
+                </div>
+            </a>
+        </div>
+
+        <div class="col-lg-4 col-md-6">
+            <a th:href="@{/admin/reports/system-performance}" class="text-decoration-none">
+                <div class="card report-card h-100 border-accent-purple">
+                    <div class="card-body text-center">
+                        <div class="card-icon" style="color: #6f42c1;"><i class="fas fa-chart-area"></i></div>
+                        <h5 class="card-title text-dark">System Overview</h5>
+                        <p class="card-text text-muted">Comprehensive system statistics and key performance indicators dashboard.</p>
+                        <div class="mt-3">
+                            <span class="badge text-white" style="background-color: #6f42c1;"><i class="fas fa-tachometer-alt"></i> KPI Dashboard</span>
+                        </div>
+                    </div>
+                </div>
+            </a>
+        </div>
+    </div>
+
+    <div class="row mt-4">
+        <div class="col-12 text-center">
+            <button onclick="window.print()" class="btn btn-outline-secondary">
+                <i class="fas fa-print"></i> Print Reports Overview
+            </button>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('.report-card').forEach(card => {
+        card.addEventListener('mouseenter', () => card.style.transform = 'translateY(-8px)');
+        card.addEventListener('mouseleave', () => card.style.transform = 'translateY(-4px)');
+    });
+    document.querySelectorAll('.alert-dismissible').forEach(alert => {
+        setTimeout(() => new bootstrap.Alert(alert).close(), 5000);
+    });
+});
+function printPage() { window.print(); }
+</script>
+
+</body>
+</html>

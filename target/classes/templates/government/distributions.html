@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Equipment Distributions - AgroMovers+</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { background-color: #f8f9fa; }
+        .distributions-container { margin: 20px auto; max-width: 1400px; }
+        .distribution-card {
+            border: none;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 1rem;
+            transition: all 0.3s ease;
+        }
+        .distribution-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+        }
+        .farmer-info {
+            display: flex;
+            align-items: center;
+            margin-bottom: 0.75rem;
+        }
+        .farmer-avatar {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            background: linear-gradient(45deg, #4CAF50, #45a049);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            margin-right: 1rem;
+            font-size: 1.1rem;
+        }
+        .status-badge {
+            padding: 0.4rem 0.8rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+        .status-pending { background-color: #fff3cd; color: #856404; }
+        .status-distributed { background-color: #d1edff; color: #0c5460; }
+        .status-overdue { background-color: #f8d7da; color: #721c24; }
+        .stats-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 15px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        .warehouse-badge {
+            background-color: #e9ecef;
+            color: #495057;
+            padding: 0.25rem 0.75rem;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            margin: 0.125rem;
+        }
+        .filter-tabs {
+            background-color: white;
+            border-radius: 12px;
+            padding: 1rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .distribution-form {
+            display: none;
+            background-color: #f8f9fa;
+            padding: 1rem;
+            border-radius: 8px;
+            margin-top: 1rem;
+            border: 1px solid #dee2e6;
+        }
+        .equipment-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 0.75rem;
+            font-size: 1.2rem;
+        }
+        .icon-seed { background-color: #e8f5e8; color: #4CAF50; }
+        .icon-fertilizer { background-color: #fff3e0; color: #FF9800; }
+        .icon-plough { background-color: #e3f2fd; color: #2196F3; }
+        .action-btn {
+            transition: all 0.3s ease;
+            border-radius: 20px;
+            padding: 0.4rem 1rem;
+            font-size: 0.875rem;
+        }
+        .action-btn:hover {
+            transform: translateY(-1px);
+        }
+        .btn-distribute {
+            background: linear-gradient(45deg, #007bff, #0056b3);
+            border: none;
+            color: white;
+        }
+        .btn-distribute:hover {
+            box-shadow: 0 4px 12px rgba(0, 123, 255, 0.3);
+            color: white;
+        }
+        .btn-reminder {
+            background: linear-gradient(45deg, #ffc107, #e0a800);
+            border: none;
+            color: #212529;
+        }
+        .btn-reminder:hover {
+            box-shadow: 0 4px 12px rgba(255, 193, 7, 0.3);
+            color: #212529;
+        }
+        .btn-return {
+            background: linear-gradient(45deg, #28a745, #1e7e34);
+            border: none;
+            color: white;
+        }
+        .btn-return:hover {
+            box-shadow: 0 4px 12px rgba(40, 167, 69, 0.3);
+            color: white;
+        }
+        .btn-call {
+            background: linear-gradient(45deg, #17a2b8, #138496);
+            border: none;
+            color: white;
+        }
+        .btn-call:hover {
+            box-shadow: 0 4px 12px rgba(23, 162, 184, 0.3);
+            color: white;
+        }
+        .section-header {
+            border-left: 4px solid #007bff;
+            padding-left: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        .empty-state {
+            text-center;
+            padding: 3rem 1rem;
+            background-color: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+    </style>
+</head>
+<body>
+
+<!-- Navigation -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+    <div class="container-fluid">
+        <a class="navbar-brand" href="/government/dashboard">
+            <i class="fas fa-seedling"></i> AgroMovers+
+        </a>
+        <div class="collapse navbar-collapse">
+            <ul class="navbar-nav ms-auto">
+                <li class="nav-item"><a class="nav-link" href="/government/dashboard"><i class="fas fa-tachometer-alt"></i> Dashboard</a></li>
+                <li class="nav-item"><a class="nav-link" href="/government/requests"><i class="fas fa-clipboard-list"></i> Requests</a></li>
+                <li class="nav-item"><a class="nav-link active" href="/government/distributions"><i class="fas fa-truck"></i> Distributions</a></li>
+                <li class="nav-item"><a class="nav-link" href="/government/inventory"><i class="fas fa-warehouse"></i> Inventory</a></li>
+                <li class="nav-item"><a class="nav-link" href="/government/returns"><i class="fas fa-undo"></i> Returns</a></li>
+                <li class="nav-item"><a class="nav-link" href="/government/feedback"><i class="fas fa-comments"></i> Feedback</a></li>
+                <li class="nav-item"><a class="nav-link" href="/government/announcements"><i class="fas fa-bullhorn"></i> Announcements</a></li>
+
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle" href="#" id="officerDropdown" role="button" data-bs-toggle="dropdown">
+                        <i class="fas fa-user-circle"></i> <span th:text="${currentOfficer?.firstName + ' ' + currentOfficer?.lastName ?: 'Officer'}">Officer</span>
+                    </a>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item" href="/government/profile"><i class="fas fa-user-edit"></i> Profile</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item text-danger" href="/logout"><i class="fas fa-sign-out-alt"></i> Logout</a></li>
+                    </ul>
+                </li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<!-- Main Content -->
+<div class="container distributions-container">
+
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h2 class="text-dark mb-1">
+                        <i class="fas fa-truck text-primary"></i> Equipment Distributions
+                    </h2>
+                    <p class="text-muted mb-0">Manage equipment distribution and track returns</p>
+                </div>
+                <div>
+                    <a href="/government/dashboard" class="btn btn-outline-secondary">
+                        <i class="fas fa-arrow-left"></i> Back to Dashboard
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Error/Success Messages -->
+    <div th:if="${error}" class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="fas fa-exclamation-triangle"></i>
+        <span th:text="${error}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+
+    <div th:if="${success}" class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="fas fa-check-circle"></i>
+        <span th:text="${success}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+
+    <!-- Statistics Dashboard -->
+    <div class="stats-card">
+        <div class="row align-items-center">
+            <div class="col-lg-8">
+                <h4 class="mb-2">Distribution Overview</h4>
+                <div class="row">
+                    <div class="col-md-3">
+                        <div class="text-center">
+                            <h3 class="mb-1" th:text="${pendingDistributions ?: 0}">0</h3>
+                            <small>Pending Distributions</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="text-center">
+                            <h3 class="mb-1" th:text="${activeDistributions ?: 0}">0</h3>
+                            <small>Active Distributions</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="text-center">
+                            <h3 class="mb-1" th:text="${overdueReturns ?: 0}">0</h3>
+                            <small>Overdue Returns</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="text-center">
+                            <h3 class="mb-1" th:text="${onTime ?: 0}">0</h3>
+                            <small>On Time</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-4">
+                <div class="text-center">
+                    <h6 class="mb-2">Assigned Warehouses:</h6>
+                    <div>
+                        <span th:each="warehouse : ${assignedWarehouses}" class="warehouse-badge" th:text="${warehouse.name}">Warehouse</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter Tabs -->
+    <div class="filter-tabs">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <div class="btn-group" role="group">
+                    <a href="/government/distributions" class="btn btn-primary">All</a>
+                    <a th:href="@{/government/distributions?filter=pending}" class="btn btn-outline-primary">Pending</a>
+                    <a th:href="@{/government/distributions?filter=active}" class="btn btn-outline-primary">Active</a>
+                    <a th:href="@{/government/distributions?filter=overdue}" class="btn btn-outline-primary">Overdue</a>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="input-group">
+                    <span class="input-group-text"><i class="fas fa-search"></i></span>
+                    <input type="text" class="form-control" id="searchDistributions" placeholder="Search farmer or equipment...">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pending Distributions Section -->
+    <div class="mb-5">
+        <div class="section-header">
+            <h3 class="text-dark mb-1">
+                <i class="fas fa-clock text-warning"></i> Pending Distributions
+                <span class="badge bg-warning text-dark ms-2" th:text="${pendingDistributions ?: 0}">0</span>
+            </h3>
+            <p class="text-muted mb-0">Approved requests awaiting distribution</p>
+        </div>
+        
+        <div th:if="${pendingDistributions == 0}" class="empty-state">
+            <i class="fas fa-check-circle fa-4x text-success mb-3"></i>
+            <h4 class="text-success">All Caught Up!</h4>
+            <p class="text-muted mb-4">No approved requests pending distribution.</p>
+            <a th:href="@{/government/requests}" class="btn btn-primary">
+                <i class="fas fa-clipboard-list"></i> Review New Requests
+            </a>
+        </div>
+        
+        <div th:unless="${pendingDistributions == 0}" class="row">
+            <div class="col-lg-6 mb-4" th:each="request : ${pendingRequests}">
+                <div class="card distribution-card">
+                    <div class="card-body">
+                        <!-- Farmer Information -->
+                        <div class="farmer-info">
+                            <div class="farmer-avatar" th:text="${#strings.substring(request.farmer.firstName, 0, 1) + #strings.substring(request.farmer.lastName, 0, 1)}">FN</div>
+                            <div class="flex-grow-1">
+                                <h6 class="mb-1" th:text="${request.farmer.firstName + ' ' + request.farmer.lastName}">Farmer Name</h6>
+                                <small class="text-muted">
+                                    <i class="fas fa-map-marker-alt"></i> <span th:text="${request.farmer.ward}">Ward</span> •
+                                    <i class="fas fa-calendar"></i> <span th:text="${#temporals.format(request.requestedAt, 'dd MMM yyyy')}">Date</span> •
+                                    <i class="fas fa-phone"></i> <span th:text="${request.farmer.phone}">Phone</span>
+                                </small>
+                            </div>
+                            <span class="status-badge status-pending">
+                                <i class="fas fa-clock"></i> Pending Distribution
+                            </span>
+                        </div>
+
+                        <!-- Equipment Information -->
+                        <div class="d-flex align-items-center mb-3">
+                            <div class="equipment-icon" th:classappend="${#strings.toLowerCase(request.equipment.category) == 'seed' ? 'icon-seed' : (#strings.toLowerCase(request.equipment.category) == 'fertilizer' ? 'icon-fertilizer' : 'icon-plough')}">
+                                <i th:class="${#strings.toLowerCase(request.equipment.category) == 'seed' ? 'fas fa-seedling' : (#strings.toLowerCase(request.equipment.category) == 'fertilizer' ? 'fas fa-flask' : 'fas fa-tractor')}"></i>
+                            </div>
+                            <div class="flex-grow-1">
+                                <h6 class="mb-1" th:text="${request.equipment.name}">Equipment</h6>
+                                <small class="text-muted" th:text="${request.equipment.category + ' • ' + (request.equipment.isReusable ? 'Reusable' : 'Non-reusable')}">Category</small>
+                            </div>
+                        </div>
+
+                        <!-- Purpose -->
+                        <div class="mb-3">
+                            <small class="text-muted">
+                                <strong>Purpose:</strong> <span th:text="${request.purpose}">Purpose description</span>
+                            </small>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="d-flex gap-2 flex-wrap">
+                            <button class="btn btn-distribute action-btn" th:onclick="'toggleForm(\'' + 'distribution-form-' + ${request.id} + '\')'">
+                                <i class="fas fa-truck"></i> Distribute Equipment
+                            </button>
+                            <a th:href="@{/government/requests/{id}(id=${request.id})}" class="btn btn-outline-info action-btn">
+                                <i class="fas fa-eye"></i> View Details
+                            </a>
+                        </div>
+
+                        <!-- Distribution Form -->
+                        <div th:id="'distribution-form-' + ${request.id}" class="distribution-form">
+                            <h6><i class="fas fa-truck"></i> Record Equipment Distribution</h6>
+                            <form th:action="@{/government/distributions/{id}/distribute(id=${request.id})}" method="post">
+                                <div class="row g-2">
+                                    <div class="col-md-6">
+                                        <label class="form-label">Warehouse:</label>
+                                        <select name="warehouseId" class="form-select" required>
+                                            <option value="">Select Warehouse</option>
+                                            <option th:each="warehouse : ${assignedWarehouses}" th:value="${warehouse.id}" th:text="${warehouse.name}">Warehouse</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Quantity:</label>
+                                        <div class="input-group">
+                                            <input type="number" name="quantity" value="1" min="1" step="0.1" class="form-control" required>
+                                            <span class="input-group-text" th:text="${request.equipment.unit}">unit</span>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Expected Return Date:</label>
+                                        <input type="date" name="expectedReturnDate" class="form-control">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Distribution Date:</label>
+                                        <input type="date" name="distributionDate" th:value="${#temporals.format(#temporals.createToday(), 'yyyy-MM-dd')}" class="form-control" required>
+                                    </div>
+                                </div>
+                                <div class="mt-3">
+                                    <button type="submit" class="btn btn-success btn-sm" onclick="return confirm('Confirm distribution?')">
+                                        <i class="fas fa-check"></i> Confirm Distribution
+                                    </button>
+                                    <button type="button" class="btn btn-outline-secondary btn-sm ms-2" th:onclick="'toggleForm(\'' + 'distribution-form-' + ${request.id} + '\')'">
+                                        Cancel
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Active Distributions Section -->
+    <div class="mb-5">
+        <div class="section-header">
+            <h3 class="text-dark mb-1">
+                <i class="fas fa-check-circle text-info"></i> Active Distributions
+                <span class="badge bg-info text-dark ms-2" th:text="${activeDistributions ?: 0}">0</span>
+            </h3>
+            <p class="text-muted mb-0">Equipment currently distributed to farmers</p>
+        </div>
+
+        <div th:if="${activeDistributions == 0}" class="empty-state">
+            <i class="fas fa-truck fa-4x text-muted mb-3"></i>
+            <h4 class="text-muted">No Active Distributions</h4>
+            <p class="text-muted">No equipment currently distributed to farmers.</p>
+        </div>
+
+        <div th:unless="${activeDistributions == 0}" class="row">
+            <div class="col-lg-6 mb-4" th:each="dist : ${activeDistributionsList}">
+                <div class="card distribution-card">
+                    <div class="card-body">
+                        <!-- Farmer Information -->
+                        <div class="farmer-info">
+                            <div class="farmer-avatar" th:text="${#strings.substring(dist.farmer.firstName, 0, 1) + #strings.substring(dist.farmer.lastName, 0, 1)}">FN</div>
+                            <div class="flex-grow-1">
+                                <h6 class="mb-1" th:text="${dist.farmer.firstName + ' ' + dist.farmer.lastName}">Farmer Name</h6>
+                                <small class="text-muted">
+                                    <i class="fas fa-calendar"></i> Distributed: <span th:text="${#temporals.format(dist.dateDistributed, 'dd MMM yyyy')}">Date</span> •
+                                    <i class="fas fa-warehouse"></i> <span th:text="${dist.warehouse.name}">Warehouse</span>
+                                </small>
+                            </div>
+                            <span class="status-badge status-distributed">
+                                <i class="fas fa-check-circle"></i> Distributed
+                            </span>
+                        </div>
+
+                        <!-- Equipment Information -->
+                        <div class="d-flex align-items-center mb-3">
+                            <div class="equipment-icon" th:classappend="${#strings.toLowerCase(dist.equipment.category) == 'seed' ? 'icon-seed' : (#strings.toLowerCase(dist.equipment.category) == 'fertilizer' ? 'icon-fertilizer' : 'icon-plough')}">
+                                <i th:class="${#strings.toLowerCase(dist.equipment.category) == 'seed' ? 'fas fa-seedling' : (#strings.toLowerCase(dist.equipment.category) == 'fertilizer' ? 'fas fa-flask' : 'fas fa-tractor')}"></i>
+                            </div>
+                            <div class="flex-grow-1">
+                                <h6 class="mb-1" th:text="${dist.equipment.name}">Equipment</h6>
+                                <small class="text-muted" th:text="${dist.quantityGiven + ' ' + dist.equipment.unit}">Quantity</small>
+                            </div>
+                        </div>
+
+                        <!-- Return Information -->
+                        <div class="mb-3" th:if="${dist.expectedReturnDate != null}">
+                            <small class="text-muted">
+                                <i class="fas fa-calendar-alt"></i> <strong>Expected Return:</strong> 
+                                <span th:text="${#temporals.format(dist.expectedReturnDate, 'dd MMM yyyy')}">Date</span>
+                            </small>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="d-flex gap-2 flex-wrap">
+                            <button class="btn btn-return action-btn" th:onclick="'toggleForm(\'' + 'return-form-' + ${dist.id} + '\')'">
+                                <i class="fas fa-undo"></i> Process Return
+                            </button>
+                            <button class="btn btn-reminder action-btn" th:onclick="'sendReminder(' + ${dist.id} + ')'">
+                                <i class="fas fa-bell"></i> Send Reminder
+                            </button>
+                        </div>
+
+                        <!-- Return Form -->
+                        <div th:id="'return-form-' + ${dist.id}" class="distribution-form">
+                            <h6><i class="fas fa-undo"></i> Process Equipment Return</h6>
+                            <form th:action="@{/government/distributions/{id}/return(id=${dist.id})}" method="post">
+                                <div class="row g-2">
+                                    <div class="col-md-6">
+                                        <label class="form-label">Quantity Returned:</label>
+                                        <div class="input-group">
+                                            <input type="number" name="quantityReturned" th:value="${dist.quantityGiven}" min="1" step="0.1" class="form-control" required>
+                                            <span class="input-group-text" th:text="${dist.equipment.unit}">unit</span>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Condition:</label>
+                                        <select name="condition" class="form-select" required>
+                                            <option value="">Select Condition</option>
+                                            <option value="excellent">Excellent</option>
+                                            <option value="good">Good</option>
+                                            <option value="fair">Fair</option>
+                                            <option value="poor">Poor</option>
+                                            <option value="damaged">Damaged</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-12">
+                                        <label class="form-label">Notes (Optional):</label>
+                                        <textarea name="notes" rows="2" class="form-control" placeholder="Any additional notes..."></textarea>
+                                    </div>
+                                </div>
+                                <div class="mt-3">
+                                    <button type="submit" class="btn btn-success btn-sm" onclick="return confirm('Confirm return?')">
+                                        <i class="fas fa-check"></i> Confirm Return
+                                    </button>
+                                    <button type="button" class="btn btn-outline-secondary btn-sm ms-2" th:onclick="'toggleForm(\'' + 'return-form-' + ${dist.id} + '\')'">
+                                        Cancel
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Overdue Returns Section -->
+    <div class="mb-5">
+        <div class="section-header">
+            <h3 class="text-dark mb-1">
+                <i class="fas fa-exclamation-triangle text-danger"></i> Overdue Returns
+                <span class="badge bg-danger ms-2" th:text="${overdueReturns ?: 0}">0</span>
+            </h3>
+            <p class="text-muted mb-0">Equipment returns that are overdue - requires immediate attention</p>
+        </div>
+
+        <div th:if="${overdueReturns == 0}" class="empty-state">
+            <i class="fas fa-thumbs-up fa-4x text-success mb-3"></i>
+            <h4 class="text-success">No Overdue Returns!</h4>
+            <p class="text-muted">All distributed equipment is within expected return timeframes.</p>
+        </div>
+
+        <div th:unless="${overdueReturns == 0}">
+            <div class="alert alert-danger mb-4">
+                <i class="fas fa-exclamation-triangle"></i>
+                <strong>Urgent Action Required:</strong> The following equipment returns are overdue. Please follow up with farmers immediately.
+            </div>
+            
+            <div class="row">
+                <div class="col-lg-6 mb-4" th:each="dist : ${overdueReturnsList}">
+                    <div class="card distribution-card border-danger">
+                        <div class="card-body">
+                            <!-- Farmer Information -->
+                            <div class="farmer-info">
+                                <div class="farmer-avatar" th:text="${#strings.substring(dist.farmer.firstName, 0, 1) + #strings.substring(dist.farmer.lastName, 0, 1)}">FN</div>
+                                <div class="flex-grow-1">
+                                    <h6 class="mb-1" th:text="${dist.farmer.firstName + ' ' + dist.farmer.lastName}">Farmer Name</h6>
+                                    <small class="text-muted">
+                                        <i class="fas fa-phone"></i> <span th:text="${dist.farmer.phone}">Phone</span> •
+                                        <i class="fas fa-clock text-danger"></i> 
+                                        <span th:text="${#temporals.daysBetween(dist.expectedReturnDate, #temporals.createToday())} + ' days overdue'">0 days overdue</span>
+                                    </small>
+                                </div>
+                                <span class="status-badge status-overdue">
+                                    <i class="fas fa-exclamation-triangle"></i> OVERDUE
+                                </span>
+                            </div>
+
+                            <!-- Equipment Information -->
+                            <div class="d-flex align-items-center mb-3">
+                                <div class="equipment-icon" th:classappend="${#strings.toLowerCase(dist.equipment.category) == 'seed' ? 'icon-seed' : (#strings.toLowerCase(dist.equipment.category) == 'fertilizer' ? 'icon-fertilizer' : 'icon-plough')}">
+                                    <i th:class="${#strings.toLowerCase(dist.equipment.category) == 'seed' ? 'fas fa-seedling' : (#strings.toLowerCase(dist.equipment.category) == 'fertilizer' ? 'fas fa-flask' : 'fas fa-tractor')}"></i>
+                                </div>
+                                <div class="flex-grow-1">
+                                    <h6 class="mb-1" th:text="${dist.equipment.name}">Equipment</h6>
+                                    <small class="text-muted">
+                                        <i class="fas fa-calendar-times text-danger"></i> Due: <span th:text="${#temporals.format(dist.expectedReturnDate, 'dd MMM yyyy')}">Date</span>
+                                    </small>
+                                </div>
+                            </div>
+
+                            <!-- Action Buttons -->
+                            <div class="d-flex gap-2 flex-wrap">
+                                <a th:href="'tel:' + ${dist.farmer.phone}" class="btn btn-call action-btn">
+                                    <i class="fas fa-phone"></i> Call Farmer
+                                </a>
+                                <button class="btn btn-danger action-btn" th:onclick="'sendReminder(' + ${dist.id} + ')'">
+                                    <i class="fas fa-exclamation-circle"></i> Send Urgent SMS
+                                </button>
+                                <button class="btn btn-return action-btn" th:onclick="'toggleForm(\'' + 'return-form-' + ${dist.id} + '\')'">
+                                    <i class="fas fa-undo"></i> Process Return
+                                </button>
+                            </div>
+
+                            <!-- Return Form -->
+                            <div th:id="'return-form-' + ${dist.id}" class="distribution-form">
+                                <h6><i class="fas fa-undo"></i> Process Equipment Return</h6>
+                                <form th:action="@{/government/distributions/{id}/return(id=${dist.id})}" method="post">
+                                    <div class="row g-2">
+                                        <div class="col-md-6">
+                                            <label class="form-label">Quantity Returned:</label>
+                                            <div class="input-group">
+                                                <input type="number" name="quantityReturned" th:value="${dist.quantityGiven}" min="1" step="0.1" class="form-control" required>
+                                                <span class="input-group-text" th:text="${dist.equipment.unit}">unit</span>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label">Condition:</label>
+                                            <select name="condition" class="form-select" required>
+                                                <option value="">Select Condition</option>
+                                                <option value="excellent">Excellent</option>
+                                                <option value="good">Good</option>
+                                                <option value="fair">Fair</option>
+                                                <option value="poor">Poor</option>
+                                                <option value="damaged">Damaged</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-12">
+                                            <label class="form-label">Notes (Optional):</label>
+                                            <textarea name="notes" rows="2" class="form-control" placeholder="Any additional notes..."></textarea>
+                                        </div>
+                                    </div>
+                                    <div class="mt-3">
+                                        <button type="submit" class="btn btn-success btn-sm" onclick="return confirm('Confirm return?')">
+                                            <i class="fas fa-check"></i> Confirm Return
+                                        </button>
+                                        <button type="button" class="btn btn-outline-secondary btn-sm ms-2" th:onclick="'toggleForm(\'' + 'return-form-' + ${dist.id} + '\')'">
+                                            Cancel
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions Footer -->
+    <div class="row mt-4 pt-4 border-top">
+        <div class="col-12 text-center">
+            <div class="btn-group" role="group">
+                <button onclick="window.print()" class="btn btn-outline-secondary">
+                    <i class="fas fa-print"></i> Print Report
+                </button>
+                <button onclick="exportToCSV()" class="btn btn-outline-info">
+                    <i class="fas fa-download"></i> Export CSV
+                </button>
+                <a th:href="@{/government/inventory}" class="btn btn-outline-primary">
+                    <i class="fas fa-warehouse"></i> Check Inventory
+                </a>
+                <a href="/government/help" class="btn btn-outline-info">
+                    <i class="fas fa-question-circle"></i> Help
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Search functionality
+    const searchInput = document.getElementById('searchDistributions');
+    const distributionCards = document.querySelectorAll('.distribution-card');
+
+    searchInput.addEventListener('input', function() {
+        const searchTerm = this.value.toLowerCase();
+        
+        distributionCards.forEach(card => {
+            const farmerName = card.querySelector('h6').textContent.toLowerCase();
+            const equipmentName = card.querySelector('.equipment-icon + div h6').textContent.toLowerCase();
+            
+            if (farmerName.includes(searchTerm) || equipmentName.includes(searchTerm)) {
+                card.closest('.col-lg-6').style.display = 'block';
+            } else {
+                card.closest('.col-lg-6').style.display = 'none';
+            }
+        });
+    });
+
+    // Auto-dismiss alerts
+    document.querySelectorAll('.alert-dismissible').forEach(alert => {
+        setTimeout(() => {
+            if (bootstrap.Alert.getOrCreateInstance) {
+                new bootstrap.Alert(alert).close();
+            }
+        }, 5000);
+    });
+
+    // Card hover animations
+    document.querySelectorAll('.distribution-card').forEach(card => {
+        card.addEventListener('mouseenter', () => {
+            card.style.transform = 'translateY(-4px)';
+        });
+        card.addEventListener('mouseleave', () => {
+            card.style.transform = 'translateY(0px)';
+        });
+    });
+});
+
+// Toggle form function
+function toggleForm(formId) {
+    const form = document.getElementById(formId);
+    const allForms = document.querySelectorAll('.distribution-form');
+    
+    // Hide all other forms
+    allForms.forEach(f => {
+        if (f !== form && f.style.display === 'block') {
+            f.style.display = 'none';
+        }
+    });
+    
+    // Toggle current form
+    if (form.style.display === 'block') {
+        form.style.display = 'none';
+    } else {
+        form.style.display = 'block';
+        // Focus on first input
+        const firstInput = form.querySelector('input, select');
+        if (firstInput) firstInput.focus();
+    }
+}
+
+// Send reminder function
+function sendReminder(id) {
+    if (confirm('Send return reminder to farmer?')) {
+        fetch(`/government/returns/${id}/remind`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert(data.message || 'Reminder sent successfully!');
+            } else {
+                alert('Error: ' + (data.message || 'Failed to send reminder'));
+            }
+        })
+        .catch(error => {
+            alert('Failed to send reminder: ' + error);
+        });
+    }
+}
+
+// Export to CSV functionality
+function exportToCSV() {
+    const visibleCards = document.querySelectorAll('.distribution-card:not([style*="display: none"])');
+    let csv = 'Type,Farmer Name,Phone,Equipment,Category,Status,Date,Warehouse,Quantity,Expected Return\n';
+    
+    visibleCards.forEach(card => {
+        const farmerName = card.querySelector('h6').textContent.trim();
+        const phone = card.querySelector('.fa-phone')?.nextSibling?.textContent?.trim() || 'N/A';
+        const equipment = card.querySelector('.equipment-icon + div h6').textContent.trim();
+        const category = card.querySelector('.equipment-icon + div small').textContent.split('•')[0].trim();
+        const status = card.querySelector('.status-badge').textContent.trim();
+        
+        // Extract other details based on section
+        const section = card.closest('.mb-5');
+        let type = 'Unknown';
+        if (section.querySelector('.fa-clock')) type = 'Pending';
+        else if (section.querySelector('.fa-check-circle')) type = 'Active';
+        else if (section.querySelector('.fa-exclamation-triangle')) type = 'Overdue';
+        
+        const date = card.querySelector('.fa-calendar')?.nextSibling?.textContent?.trim() || 'N/A';
+        const warehouse = card.querySelector('.fa-warehouse')?.nextSibling?.textContent?.trim() || 'N/A';
+        const quantity = card.querySelector('small')?.textContent?.match(/\d+\s+\w+/)?.[0] || 'N/A';
+        const expectedReturn = card.querySelector('.fa-calendar-alt')?.parentElement?.textContent?.split(':')[1]?.trim() || 'N/A';
+        
+        csv += `"${type}","${farmerName}","${phone}","${equipment}","${category}","${status}","${date}","${warehouse}","${quantity}","${expectedReturn}"\n`;
+    });
+    
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'distributions_report_' + new Date().toISOString().split('T')[0] + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    window.URL.revokeObjectURL(url);
+}
+</script>
+
+</body>
+</html>

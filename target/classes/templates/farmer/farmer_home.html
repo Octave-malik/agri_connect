@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Farmer Dashboard - AgroMovers+</title>
+
+    <!-- Bootstrap & Font Awesome CDN links for layout and icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        /* ---------- Global look & feel ---------- */
+        body { 
+            /* Subtle diagonal gradient background */
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .dashboard-container { margin: 40px auto; max-width: 1400px; }
+
+        /* ---------- Header (welcome band) ---------- */
+        .welcome-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        /* ---------- Stat cards (totals/pending/etc) ---------- */
+        .stat-card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            border-left: 4px solid; /* colored per status via modifier class */
+            height: 100%;
+        }
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+        }
+        /* Left border colors per category */
+        .stat-card.total { border-left-color: #6c5ce7; }
+        .stat-card.pending { border-left-color: #fdcb6e; }
+        .stat-card.approved { border-left-color: #00b894; }
+        .stat-card.rejected { border-left-color: #e17055; }
+        
+        .stat-number { font-size: 2.5rem; font-weight: 700; margin-bottom: 10px; }
+        .stat-label { color: #6c757d; font-size: 0.9rem; text-transform: uppercase; }
+        
+        /* ---------- Quick action tiles ---------- */
+        .action-card {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            text-align: center;
+            transition: all 0.3s ease;
+            border: none;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+            text-decoration: none;
+            color: inherit;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        .action-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 15px 35px rgba(0,0,0,0.15);
+            text-decoration: none;
+            color: inherit;
+        }
+        .action-card .icon { font-size: 3rem; margin-bottom: 15px; }
+        /* Icon accent colors per action type */
+        .action-card.primary .icon { color: #6c5ce7; }
+        .action-card.success .icon { color: #00b894; }
+        .action-card.warning .icon { color: #fdcb6e; }
+        .action-card.info .icon { color: #0984e3; }
+        
+        /* ---------- Generic info card ---------- */
+        .info-card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+            margin-bottom: 20px;
+            border-left: 4px solid #6c5ce7;
+        }
+        
+        /* ---------- Recent activity list ---------- */
+        .activity-item {
+            padding: 12px 0;
+            border-bottom: 1px solid #f1f3f4;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .activity-item:last-child { border-bottom: none; }
+        .activity-description { font-weight: 500; margin-bottom: 4px; }
+        .activity-meta { font-size: 0.85rem; color: #6c757d; }
+        
+        /* ---------- Status badges ---------- */
+        .status-badge {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        .status-pending { background: #fff3cd; color: #856404; }
+        .status-approved { background: #d1eddb; color: #155724; }
+        .status-rejected { background: #f8d7da; color: #721c24; }
+        
+        /* ---------- Announcement preview ---------- */
+        .announcement-card {
+            background: white;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-left: 4px solid #0984e3;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.05);
+        }
+        .announcement-title { font-weight: 600; color: #2d3436; margin-bottom: 8px; }
+        .announcement-content { color: #636e72; font-size: 0.9rem; line-height: 1.5; }
+        .announcement-date { font-size: 0.8rem; color: #b2bec3; margin-top: 8px; }
+        
+        /* ---------- Current season pill ---------- */
+        .season-indicator {
+            background: linear-gradient(135deg, #74b9ff, #0984e3);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 25px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            display: inline-block;
+        }
+        
+        /* ---------- Navbar tweaks ---------- */
+        .navbar-brand { font-weight: bold; font-size: 1.5rem; }
+        .nav-link:hover { color: #fff !important; opacity: 0.8; }
+        
+        /* ---------- Alert styling ---------- */
+        .alert-custom {
+            border: none;
+            border-radius: 10px;
+            padding: 15px 20px;
+            margin-bottom: 20px;
+        }
+        
+        /* ---------- Section headers ---------- */
+        .section-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: #2d3436;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #ddd;
+        }
+        
+        /* ---------- Responsive adjustments ---------- */
+        @media (max-width: 768px) {
+            .dashboard-container { margin: 20px auto; padding: 0 15px; }
+            .welcome-header { padding: 20px; }
+            .stat-number { font-size: 2rem; }
+            .action-card .icon { font-size: 2.5rem; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- =================== Navigation Bar =================== -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+    <div class="container-fluid">
+        <!-- Brand / Home -->
+        <a class="navbar-brand" href="/farmer/home">
+            <i class="fas fa-seedling"></i> AgroMovers+
+        </a>
+
+        <!-- Mobile menu toggle -->
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <!-- Right-aligned nav links -->
+        <div class="collapse navbar-collapse" id="navbarNav">
+            <ul class="navbar-nav ms-auto">
+                <!-- Active nav links reflect current section -->
+                <li class="nav-item">
+                    <a class="nav-link active" href="/farmer/home">
+                        <i class="fas fa-tachometer-alt"></i> Dashboard
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link active" href="/farmer/equipment">
+                        <i class="fas fa-tools"></i> Equipment
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/farmer/request">
+                        <i class="fas fa-plus-circle"></i> New Request
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/farmer/my-requests">
+                        <i class="fas fa-list"></i> My Requests
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/farmer/feedback">
+                        <i class="fas fa-comments"></i> Feedback
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/farmer/announcements">
+                        <i class="fas fa-bullhorn"></i> Announcements
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/farmer/profile">
+                        <i class="fas fa-user-edit"></i> My Profile
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <!-- Logout CTA styled in red -->
+                    <a class="nav-link text-danger" href="/logout">
+                        <i class="fas fa-sign-out-alt"></i> Logout
+                    </a>
+                </li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<!-- =================== Main Container =================== -->
+<div class="container dashboard-container">
+    
+    <!-- ---------- Welcome Header with Thymeleaf fallbacks ---------- -->
+    <div class="welcome-header">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <h1 class="mb-2">
+                    <i class="fas fa-seedling me-2"></i>
+                    <!-- farmerName falls back to "Farmer" if null/empty -->
+                    Welcome back, <span th:text="${farmerName ?: 'Farmer'}">Farmer Name</span>!
+                </h1>
+                <p class="mb-2 opacity-75">
+                    <i class="fas fa-map-marker-alt me-2"></i>
+                    <!-- ward fallback to "Not specified" -->
+                    Ward: <span th:text="${farmerWard ?: 'Not specified'}">Ward Name</span>
+                </p>
+                <div class="season-indicator">
+                    <i class="fas fa-calendar-alt me-1"></i>
+                    <!-- currentSeason fallback to "Unknown" -->
+                    Current Season: <span th:text="${currentSeason ?: 'Unknown'}">Current Season</span>
+                </div>
+            </div>
+            <div class="col-md-4 text-end">
+                <!-- Decorative tractor icon for larger screens -->
+                <div class="d-none d-md-block">
+                    <i class="fas fa-tractor" style="font-size: 4rem; opacity: 0.3;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ---------- Flash / Alert Messages (conditional) ---------- -->
+    <div th:if="${successMessage}" class="alert alert-success alert-custom">
+        <i class="fas fa-check-circle me-2"></i>
+        <span th:text="${successMessage}">Success message</span>
+    </div>
+    
+    <div th:if="${errorMessage}" class="alert alert-danger alert-custom">
+        <i class="fas fa-exclamation-triangle me-2"></i>
+        <span th:text="${errorMessage}">Error message</span>
+    </div>
+    
+    <div th:if="${error}" class="alert alert-warning alert-custom">
+        <i class="fas fa-exclamation-triangle me-2"></i>
+        <span th:text="${error}">Warning message</span>
+    </div>
+
+    <!-- ---------- Quick Info (static guidance for users) ---------- -->
+    <div class="row g-4 mt-4">
+        <div class="col-12">
+            <div class="info-card">
+                <h5 class="section-title">
+                    <i class="fas fa-info-circle me-2"></i>Important Information
+                </h5>
+                <div class="row">
+                    <!-- Processing times -->
+                    <div class="col-md-4 mb-3">
+                        <div class="d-flex align-items-center">
+                            <i class="fas fa-clock text-warning me-3 fa-2x"></i>
+                            <div>
+                                <strong>Request Processing</strong>
+                                <p class="mb-0 text-muted small">
+                                    Equipment requests are typically processed within 2-3 business days
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Returns policy -->
+                    <div class="col-md-4 mb-3">
+                        <div class="d-flex align-items-center">
+                            <i class="fas fa-recycle text-success me-3 fa-2x"></i>
+                            <div>
+                                <strong>Reusable Equipment</strong>
+                                <p class="mb-0 text-muted small">
+                                    Must be returned within specified timeframe to maintain good standing
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Seasonal limits -->
+                    <div class="col-md-4 mb-3">
+                        <div class="d-flex align-items-center">
+                            <i class="fas fa-calendar-check text-info me-3 fa-2x"></i>
+                            <div>
+                                <strong>Seasonal Restrictions</strong>
+                                <p class="mb-0 text-muted small">
+                                    Some equipment is only available during specific farming seasons
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div> <!-- /row -->
+            </div>
+        </div>
+    </div>
+
+</div> <!-- /container (intentionally closed before full-width rows below) -->
+
+    <!-- =================== Statistics Cards =================== -->
+    <div class="row g-4 mb-4">
+        <!-- Totals use Thymeleaf expressions with default 0s -->
+        <div class="col-lg-3 col-md-6">
+            <div class="stat-card total">
+                <div class="stat-number text-primary" th:text="${totalRequests ?: 0}">0</div>
+                <div class="stat-label">Total Requests</div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6">
+            <div class="stat-card pending">
+                <div class="stat-number text-warning" th:text="${pendingRequests ?: 0}">0</div>
+                <div class="stat-label">Pending</div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6">
+            <div class="stat-card approved">
+                <div class="stat-number text-success" th:text="${approvedRequests ?: 0}">0</div>
+                <div class="stat-label">Approved</div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6">
+            <div class="stat-card rejected">
+                <div class="stat-number text-danger" th:text="${rejectedRequests ?: 0}">0</div>
+                <div class="stat-label">Rejected</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =================== Quick Actions =================== -->
+    <div class="row g-4 mb-5">
+        <!-- New request; when cannot make, append 'disabled' and show helper text -->
+        <div class="col-lg-3 col-md-6">
+            <a href="/farmer/request" class="action-card primary" 
+               th:classappend="${!canMakeNewRequest} ? 'disabled' : ''">
+                <div class="icon">
+                    <i class="fas fa-plus-circle"></i>
+                </div>
+                <h5 class="mb-2">New Request</h5>
+                <p class="text-muted mb-0">Submit equipment request</p>
+                <small th:if="${!canMakeNewRequest}" class="text-danger mt-2">
+                    <i class="fas fa-info-circle"></i> Currently unavailable
+                </small>
+            </a>
+        </div>
+
+        <!-- Link to list of requests -->
+        <div class="col-lg-3 col-md-6">
+            <a href="/farmer/my-requests" class="action-card success">
+                <div class="icon">
+                    <i class="fas fa-clipboard-list"></i>
+                </div>
+                <h5 class="mb-2">My Requests</h5>
+                <p class="text-muted mb-0">Track request status</p>
+            </a>
+        </div>
+
+        <!-- Feedback -->
+        <div class="col-lg-3 col-md-6">
+            <a href="/farmer/feedback" class="action-card warning">
+                <div class="icon">
+                    <i class="fas fa-comment-dots"></i>
+                </div>
+                <h5 class="mb-2">Give Feedback</h5>
+                <p class="text-muted mb-0">Share your experience</p>
+            </a>
+        </div>
+
+        <!-- Equipment catalog -->
+        <div class="col-lg-3 col-md-6">
+            <a href="/farmer/equipment" class="action-card info">
+                <div class="icon">
+                    <i class="fas fa-tools"></i>
+                </div>
+                <h5 class="mb-2">Equipment Catalog</h5>
+                <p class="text-muted mb-0">View available equipment</p>
+            </a>
+        </div>
+    </div>
+
+    <!-- =================== Recent Activity & Announcements =================== -->
+    <div class="row g-4">
+        <!-- ---------- Recent Activity (left) ---------- -->
+        <div class="col-lg-8">
+            <div class="info-card">
+                <h5 class="section-title">
+                    <i class="fas fa-history me-2"></i>Recent Activity
+                </h5>
+                
+                <!-- Non-empty list renders items -->
+                <div th:if="${recentActivity != null and !recentActivity.empty}">
+                    <!-- Iterate over activities -->
+                    <div th:each="activity : ${recentActivity}" class="activity-item">
+                        <div class="flex-grow-1">
+                            <div class="activity-description" th:text="${activity.description}">
+                                Activity description
+                            </div>
+                            <div class="activity-meta">
+                                <span th:text="${activity.date}">Date</span>
+                                <span th:if="${activity.purpose}" class="ms-2">
+                                    • <span th:text="${activity.purpose}">Purpose</span>
+                                </span>
+                            </div>
+                        </div>
+                        <div class="ms-3">
+                            <!-- Badge gets 'status-' + statusClass for color -->
+                            <span class="status-badge" 
+                                  th:classappend="'status-' + ${activity.statusClass}"
+                                  th:text="${activity.status}">
+                                Status
+                            </span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Empty state -->
+                <div th:if="${recentActivity == null or recentActivity.empty}" 
+                     class="text-center py-4 text-muted">
+                    <i class="fas fa-inbox fa-2x mb-3 d-block opacity-25"></i>
+                    <p class="mb-0">No recent activity to display</p>
+                    <small>Your equipment requests will appear here</small>
+                </div>
+                
+                <!-- Link to full history when there are many requests -->
+                <div class="text-center mt-3" th:if="${totalRequests > 5}">
+                    <a href="/farmer/my-requests" class="btn btn-outline-primary btn-sm">
+                        <i class="fas fa-arrow-right me-1"></i>View All Requests
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- ---------- Recent Announcements (right) ---------- -->
+        <div class="col-lg-4">
+            <div class="info-card">
+                <h5 class="section-title">
+                    <i class="fas fa-bullhorn me-2"></i>Recent Announcements
+                </h5>
+                
+                <!-- Non-empty announcements: show title, truncated message, date -->
+                <div th:if="${recentAnnouncements != null and !recentAnnouncements.empty}">
+                    <div th:each="announcement : ${recentAnnouncements}" class="announcement-card">
+                        <div class="announcement-title" th:text="${announcement.title}">
+                            Announcement Title
+                        </div>
+                        <!-- Truncate message to 100 chars with Thymeleaf utility methods -->
+                        <div class="announcement-content" 
+                             th:text="${#strings.length(announcement.message) > 100 ? 
+                                      #strings.substring(announcement.message, 0, 100) + '...' : 
+                                      announcement.message}">
+                            Announcement content...
+                        </div>
+                        <!-- Format createdAt with #temporals -->
+                        <div class="announcement-date" 
+                             th:text="${#temporals.format(announcement.createdAt, 'dd MMM yyyy, HH:mm')}">
+                            Date
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Empty state -->
+                <div th:if="${recentAnnouncements == null or recentAnnouncements.empty}" 
+                     class="text-center py-4 text-muted">
+                    <i class="fas fa-bullhorn fa-2x mb-3 d-block opacity-25"></i>
+                    <p class="mb-0">No recent announcements</p>
+                    <small>Check back later for updates</small>
+                </div>
+                
+                <!-- Link to full announcements page -->
+                <div class="text-center mt-3">
+                    <a href="/farmer/announcements" class="btn btn-outline-info btn-sm">
+                        <i class="fas fa-arrow-right me-1"></i>View All Announcements
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =================== Scripts =================== -->
+    <!-- Bootstrap JS bundle (with Popper for tooltips, etc.) -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+<!-- Custom JavaScript for UI polish -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Auto-hide alert messages after 5 seconds (keep danger alerts visible)
+    const alerts = document.querySelectorAll('.alert');
+    alerts.forEach(function(alert) {
+        if (!alert.classList.contains('alert-danger')) {
+            setTimeout(function() {
+                alert.style.opacity = '0';
+                setTimeout(function() {
+                    alert.remove();
+                }, 300);
+            }, 5000);
+        }
+    });
+    
+    // Add a subtle "pressed" visual feedback to enabled action cards
+    const actionCards = document.querySelectorAll('.action-card:not(.disabled)');
+    actionCards.forEach(function(card) {
+        card.addEventListener('click', function() {
+            if (!this.classList.contains('disabled')) {
+                this.style.opacity = '0.7';
+                this.style.transform = 'scale(0.95)';
+            }
+        });
+    });
+    
+    // Initialize any Bootstrap tooltips for elements that declare them
+    const tooltips = document.querySelectorAll('[data-bs-toggle="tooltip"]');
+    tooltips.forEach(function(tooltip) {
+        new bootstrap.Tooltip(tooltip);
+    });
+});
+
+// -------- Real-time clock widget support (optional) --------
+function updateClock() {
+    const now = new Date();
+    const timeString = now.toLocaleTimeString('en-US', {
+        hour12: true,
+        hour: 'numeric',
+        minute: '2-digit'
+    });
+    const dateString = now.toLocaleDateString('en-US', {
+        weekday: 'long',
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric'
+    });
+    
+    // If an element with id="current-time" exists, render time & date into it
+    const clockElement = document.getElementById('current-time');
+    if (clockElement) {
+        clockElement.innerHTML = `${timeString}<br><small class="opacity-75">${dateString}</small>`;
+    }
+}
+
+// Update clock every minute and run once on load
+setInterval(updateClock, 60000);
+updateClock(); // Initial call
+</script>
+
+</body>
+</html>

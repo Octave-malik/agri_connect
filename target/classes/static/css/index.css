@@ -1,0 +1,498 @@
+/* ==========================================================================
+   AgroMovers+ Landing Page CSS - Nakuru County Focus
+   ========================================================================== */
+
+:root {
+    --primary-color: #0d6efd;
+    --success-color: #198754;
+    --warning-color: #ffc107;
+    --info-color: #0dcaf0;
+    --danger-color: #dc3545;
+    --purple-color: #6f42c1;
+    --dark-color: #212529;
+    --light-gray: #f8f9fa;
+    --muted-text: #6c757d;
+    --border-radius: 12px;
+    --transition: all 0.2s ease-in-out;
+    --shadow-hover: 0 8px 25px rgba(0,0,0,0.15);
+    --shadow-card: 0 2px 10px rgba(0,0,0,0.08);
+}
+
+/* Base Styles */
+body {
+    background-color: var(--light-gray);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    line-height: 1.6;
+}
+
+/* Navbar Styles */
+.navbar-brand {
+    font-weight: bold;
+    font-size: 1.5rem;
+    color: white !important;
+}
+
+.navbar-brand:hover {
+    color: var(--success-color) !important;
+}
+
+/* Hero Section */
+.hero {
+    padding: 5rem 0;
+}
+
+.hero .col-lg-6 {
+    height: 400px;
+    display: flex;
+    align-items: center;
+}
+
+.hero .col-lg-6:first-child {
+    flex-direction: column;
+    justify-content: center;
+}
+
+.hero-img {
+    width: 100%;
+    height: 400px;
+    object-fit: cover;
+    border-radius: var(--border-radius);
+    box-shadow: var(--shadow-card);
+}
+
+/* System Status Bar */
+.system-status {
+    border-bottom: 1px solid rgba(255,255,255,0.2);
+}
+
+.status-indicator {
+    position: relative;
+}
+
+.status-dot {
+    width: 12px;
+    height: 12px;
+    background: #28a745;
+    border-radius: 50%;
+    position: relative;
+    animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+    0% {
+        box-shadow: 0 0 0 0 rgba(40, 167, 69, 0.7);
+    }
+    70% {
+        box-shadow: 0 0 0 10px rgba(40, 167, 69, 0);
+    }
+    100% {
+        box-shadow: 0 0 0 0 rgba(40, 167, 69, 0);
+    }
+}
+
+/* Feature Cards */
+.feature-card {
+    transition: var(--transition);
+    border: none;
+    border-radius: var(--border-radius);
+    overflow: hidden;
+    box-shadow: var(--shadow-card);
+    background: white;
+}
+
+.feature-card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-hover);
+}
+
+.card-icon {
+    font-size: 2.5rem;
+    margin-bottom: 15px;
+}
+
+/* Border Accents */
+.border-accent-primary {
+    border-left: 5px solid var(--primary-color);
+}
+
+.border-accent-success {
+    border-left: 5px solid var(--success-color);
+}
+
+.border-accent-warning {
+    border-left: 5px solid var(--warning-color);
+}
+
+.border-accent-danger {
+    border-left: 5px solid var(--danger-color);
+}
+
+.border-accent-info {
+    border-left: 5px solid var(--info-color);
+}
+
+.border-accent-purple {
+    border-left: 5px solid var(--purple-color);
+}
+
+/* Transparency Section */
+.transparency-icon {
+    font-size: 10rem;
+    color: var(--primary-color);
+    opacity: 0.25;
+}
+
+.stat-box {
+    transition: var(--transition);
+}
+
+.stat-box:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-card);
+}
+
+/* Coverage Section - Fixed Heights */
+.coverage-img {
+    height: 450px;
+    width: 100%;
+    object-fit: cover;
+    border-radius: var(--border-radius);
+    box-shadow: var(--shadow-card);
+}
+
+.coverage-stats {
+    background: white;
+    padding: 2rem;
+    border-radius: var(--border-radius);
+    box-shadow: var(--shadow-card);
+    height: 450px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.stat-item {
+    padding: 0.75rem 0;
+    border-bottom: 1px solid #f0f0f0;
+    transition: var(--transition);
+}
+
+.stat-item:last-child {
+    border-bottom: none;
+}
+
+.stat-item:hover {
+    background-color: rgba(13, 110, 253, 0.03);
+    padding-left: 1rem;
+    margin: 0 -1rem;
+    border-radius: 6px;
+}
+
+/* Partners Section */
+.partner-logo {
+    background: white;
+    padding: 1.5rem 2rem;
+    border-radius: 8px;
+    box-shadow: var(--shadow-card);
+    font-weight: 500;
+    color: var(--dark-color);
+    transition: var(--transition);
+    border: 1px solid #e9ecef;
+}
+
+.partner-logo:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-hover);
+    color: var(--primary-color);
+    border-color: var(--primary-color);
+}
+
+/* Call to Action */
+.cta {
+    background: linear-gradient(135deg, var(--primary-color), #0b5ed7);
+    position: relative;
+    overflow: hidden;
+}
+
+.cta::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.05'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E") repeat;
+    pointer-events: none;
+}
+
+/* Footer */
+.footer {
+    background: var(--dark-color) !important;
+    padding: 3rem 0;
+}
+
+.footer h5, .footer h6 {
+    color: white !important;
+}
+
+.footer .navbar-brand {
+    font-size: 1.25rem;
+}
+
+/* Responsive Design */
+@media (max-width: 991.98px) {
+    .hero {
+        padding: 2rem 0;
+    }
+    
+    .hero .col-lg-6 {
+        height: auto;
+        margin-bottom: 2rem;
+    }
+    
+    .hero-img {
+        height: 350px;
+    }
+    
+    .coverage-stats {
+        margin-top: 2rem;
+        height: auto;
+        min-height: 350px;
+    }
+    
+    .coverage-img {
+        height: 350px;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .hero .display-4 {
+        font-size: 2.5rem;
+    }
+    
+    .hero .lead {
+        font-size: 1.1rem;
+    }
+    
+    .hero .btn {
+        display: block;
+        width: 100%;
+        margin-bottom: 1rem;
+    }
+    
+    .hero-img {
+        height: 300px;
+    }
+    
+    .transparency-icon {
+        font-size: 6rem;
+    }
+    
+    .partner-logo {
+        font-size: 0.875rem;
+        padding: 1rem 1.5rem;
+    }
+    
+    .coverage-stats {
+        height: auto;
+        min-height: 300px;
+    }
+    
+    .coverage-img {
+        height: 300px;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .hero .display-4 {
+        font-size: 2rem;
+    }
+    
+    .hero .col-lg-6 {
+        height: auto;
+    }
+    
+    .hero-img {
+        height: 250px;
+    }
+    
+    .card-icon {
+        font-size: 2rem;
+    }
+    
+    .system-status .row > div {
+        text-align: center;
+        margin-bottom: 1rem;
+    }
+    
+    .stat-box {
+        margin-bottom: 1rem;
+    }
+    
+    .coverage-stats {
+        height: auto;
+        min-height: 250px;
+    }
+    
+    .coverage-img {
+        height: 250px;
+        margin-bottom: 2rem;
+    }
+    
+    .transparency-icon {
+        font-size: 4rem;
+    }
+    
+    /* Mobile-specific header alignment */
+    .d-flex.justify-content-between {
+        flex-direction: column;
+        gap: 0.5rem;
+        text-align: center;
+    }
+}
+
+/* Animation Performance */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+    
+    .status-dot {
+        animation: none;
+    }
+}
+
+/* High Contrast Mode */
+@media (prefers-contrast: high) {
+    .feature-card,
+    .stat-box,
+    .coverage-stats {
+        border: 2px solid var(--dark-color);
+    }
+}
+
+/* Override any dark mode interference */
+.bg-light {
+    background-color: var(--light-gray) !important;
+}
+
+.bg-white {
+    background-color: white !important;
+}
+
+.feature-card,
+.stat-box,
+.coverage-stats {
+    background-color: white !important;
+    color: var(--dark-color) !important;
+}
+
+.card-title {
+    color: var(--dark-color) !important;
+}
+
+.text-muted {
+    color: var(--muted-text) !important;
+}
+
+/* Focus States for Accessibility */
+.btn:focus,
+.nav-link:focus {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
+}
+
+/* Loading States */
+.loading {
+    position: relative;
+    overflow: hidden;
+}
+
+.loading::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(
+        90deg,
+        transparent,
+        rgba(255, 255, 255, 0.4),
+        transparent
+    );
+    animation: loading 1.5s infinite;
+}
+
+@keyframes loading {
+    0% {
+        left: -100%;
+    }
+    100% {
+        left: 100%;
+    }
+}
+
+/* Print Styles */
+@media print {
+    .navbar,
+    .cta,
+    .system-status {
+        display: none !important;
+    }
+    
+    .hero,
+    .bg-light,
+    .bg-white {
+        background: white !important;
+        color: black !important;
+    }
+    
+    .feature-card,
+    .stat-box,
+    .coverage-stats {
+        border: 1px solid #000;
+        box-shadow: none;
+    }
+    
+    .footer {
+        background: white !important;
+        color: black !important;
+        border-top: 2px solid #000;
+    }
+}
+
+/* Utility Classes */
+.text-decoration-none:hover {
+    text-decoration: none !important;
+}
+
+.cursor-pointer {
+    cursor: pointer;
+}
+
+.user-select-none {
+    user-select: none;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+    width: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: var(--light-gray);
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--muted-text);
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: var(--primary-color);
+}

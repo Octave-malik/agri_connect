@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Equipment Request - AgroMovers+</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { 
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            min-height: 100vh;
+        }
+        .request-container { 
+            margin: 40px auto; 
+            max-width: 900px; 
+            padding: 0 20px;
+        }
+        
+        .request-card {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            padding: 0;
+            overflow: hidden;
+            margin-bottom: 30px;
+        }
+        
+        .card-header-custom {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px 30px;
+            border: none;
+        }
+        
+        .card-body-custom {
+            padding: 30px;
+        }
+        
+        .form-label {
+            font-weight: 600;
+            color: #2d3436;
+            margin-bottom: 8px;
+        }
+        
+        .form-control, .form-select {
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            padding: 12px 16px;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+        
+        .form-control:focus, .form-select:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+        }
+        
+        .form-control:invalid {
+            border-color: #e74c3c;
+        }
+        
+        .form-control:valid {
+            border-color: #27ae60;
+        }
+        
+        .btn-primary-custom {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 10px;
+            padding: 12px 30px;
+            font-weight: 600;
+            font-size: 1.1rem;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .btn-primary-custom:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
+        }
+        
+        .btn-secondary-custom {
+            background: #6c757d;
+            border: none;
+            border-radius: 10px;
+            padding: 12px 30px;
+            font-weight: 600;
+            color: white;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-secondary-custom:hover {
+            background: #5a6268;
+            transform: translateY(-1px);
+        }
+        
+        .info-card {
+            background: linear-gradient(135deg, #74b9ff, #0984e3);
+            color: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 25px;
+        }
+        
+        .equipment-preview {
+            background: #f8f9fa;
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 15px;
+            display: none;
+            transition: all 0.3s ease;
+        }
+        
+        .equipment-preview.show {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .season-indicator {
+            background: linear-gradient(135deg, #00b894, #00a085);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 25px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            display: inline-block;
+            margin-bottom: 20px;
+        }
+        
+        .alert-custom {
+            border: none;
+            border-radius: 10px;
+            padding: 15px 20px;
+            margin-bottom: 25px;
+            border-left: 4px solid;
+        }
+        
+        .alert-danger-custom {
+            background: #fee;
+            color: #721c24;
+            border-left-color: #dc3545;
+        }
+        
+        .alert-success-custom {
+            background: #efe;
+            color: #155724;
+            border-left-color: #28a745;
+        }
+        
+        .alert-warning-custom {
+            background: #fff3cd;
+            color: #856404;
+            border-left-color: #ffc107;
+        }
+        
+        .form-floating {
+            margin-bottom: 20px;
+        }
+        
+        .form-floating > .form-control:focus ~ label,
+        .form-floating > .form-control:not(:placeholder-shown) ~ label {
+            opacity: .65;
+            transform: scale(.85) translateY(-0.5rem) translateX(0.15rem);
+        }
+        
+        .character-counter {
+            font-size: 0.8rem;
+            color: #6c757d;
+            text-align: right;
+            margin-top: 5px;
+        }
+        
+        .character-counter.warning {
+            color: #f39c12;
+        }
+        
+        .character-counter.danger {
+            color: #e74c3c;
+        }
+        
+        .navbar-brand { 
+            font-weight: bold; 
+            font-size: 1.5rem; 
+        }
+        
+        .nav-link:hover { 
+            color: #fff !important; 
+            opacity: 0.8; 
+        }
+        
+        .equipment-category-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 12px;
+            font-size: 1.2rem;
+        }
+        
+        .icon-seed { background-color: #e8f5e8; color: #4CAF50; }
+        .icon-fertilizer { background-color: #fff3e0; color: #FF9800; }
+        .icon-tractor { background-color: #e3f2fd; color: #2196F3; }
+        .icon-plough { background-color: #f3e5f5; color: #9C27B0; }
+        .icon-sprayer { background-color: #e8f5e8; color: #607D8B; }
+        
+        .form-requirements {
+            background: #f8f9fa;
+            border-left: 4px solid #6c5ce7;
+            padding: 20px;
+            border-radius: 0 10px 10px 0;
+            margin-bottom: 25px;
+        }
+        
+        .requirement-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        
+        .requirement-item:last-child {
+            margin-bottom: 0;
+        }
+        
+        .requirement-item i {
+            color: #6c5ce7;
+            margin-right: 10px;
+        }
+        
+        @media (max-width: 768px) {
+            .request-container { 
+                margin: 20px auto; 
+                padding: 0 15px; 
+            }
+            .card-header-custom, .card-body-custom { 
+                padding: 20px; 
+            }
+            .btn-primary-custom, .btn-secondary-custom { 
+                padding: 10px 20px; 
+                font-size: 1rem; 
+            }
+        }
+        
+        /* Loading state */
+        .loading {
+            opacity: 0.7;
+            pointer-events: none;
+        }
+        
+        .loading .btn-primary-custom {
+            position: relative;
+        }
+        
+        .loading .btn-primary-custom::after {
+            content: '';
+            position: absolute;
+            width: 16px;
+            height: 16px;
+            margin: auto;
+            border: 2px solid transparent;
+            border-top-color: #ffffff;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            right: 0;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Navigation -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+    <div class="container-fluid">
+        <a class="navbar-brand" href="/farmer/home">
+            <i class="fas fa-seedling"></i> AgroMovers+
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarNav">
+            <ul class="navbar-nav ms-auto">
+                <li class="nav-item">
+                    <a class="nav-link" href="/farmer/home">
+                        <i class="fas fa-tachometer-alt"></i> Dashboard
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link active" href="/farmer/equipment">
+                        <i class="fas fa-tools"></i> Equipment
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link active" href="/farmer/request">
+                        <i class="fas fa-plus-circle"></i> New Request
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/farmer/my-requests">
+                        <i class="fas fa-list"></i> My Requests
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/farmer/feedback">
+                        <i class="fas fa-comments"></i> Feedback
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/farmer/announcements">
+                        <i class="fas fa-bullhorn"></i> Announcements
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link text-danger" href="/logout">
+                        <i class="fas fa-sign-out-alt"></i> Logout
+                    </a>
+                </li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<!-- Main Content -->
+<div class="container request-container">
+    
+    <!-- Header Section -->
+    <div class="text-center mb-4">
+        <h1 class="text-dark mb-2">
+            <i class="fas fa-tractor text-primary"></i>
+            Equipment Request Form
+        </h1>
+        <p class="text-muted">Submit your agricultural equipment request for the current season</p>
+        
+        <!-- Current Season Display -->
+        <div th:if="${currentSeason}" class="season-indicator">
+            <i class="fas fa-calendar-alt me-2"></i>
+            Current Season: <span th:text="${currentSeason?.name != null ? currentSeason.name : 'Unknown'}">Current Season</span>
+        </div>
+    </div>
+
+    <!-- Error/Success Messages -->
+    <div th:if="${errorMessage}" class="alert alert-danger-custom alert-custom">
+        <i class="fas fa-exclamation-triangle me-2"></i>
+        <span th:text="${errorMessage}">Error message</span>
+    </div>
+    
+    <div th:if="${successMessage}" class="alert alert-success-custom alert-custom">
+        <i class="fas fa-check-circle me-2"></i>
+        <span th:text="${successMessage}">Success message</span>
+    </div>
+    
+    <div th:if="${error}" class="alert alert-danger-custom alert-custom">
+        <i class="fas fa-exclamation-triangle me-2"></i>
+        <span th:text="${error}">Error message</span>
+    </div>
+
+    <!-- Request Availability Warning -->
+    <div th:if="${!canMakeRequest}" class="alert alert-warning-custom alert-custom">
+        <i class="fas fa-info-circle me-2"></i>
+        <strong>Request Temporarily Unavailable:</strong>
+        You cannot submit new requests at this time. This may be due to:
+        <ul class="mb-0 mt-2">
+            <li>Too many pending requests (limit: 5)</li>
+            <li>Current season restrictions</li>
+            <li>Outstanding equipment returns</li>
+        </ul>
+    </div>
+
+    <!-- Important Information Card -->
+    <div class="info-card">
+        <h5 class="mb-3">
+            <i class="fas fa-lightbulb me-2"></i>Important Information
+        </h5>
+        <div class="row">
+            <div class="col-md-6">
+                <div class="d-flex align-items-center mb-3">
+                    <i class="fas fa-clock fa-2x me-3"></i>
+                    <div>
+                        <strong>Processing Time:</strong>
+                        <p class="mb-0 small">Requests are typically processed within 2-3 business days</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="d-flex align-items-center mb-3">
+                    <i class="fas fa-redo fa-2x me-3"></i>
+                    <div>
+                        <strong>Reusable Equipment:</strong>
+                        <p class="mb-0 small">Must be returned on time to maintain eligibility</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="row">
+            <div class="col-md-6">
+                <div class="d-flex align-items-center mb-0">
+                    <i class="fas fa-ban fa-2x me-3"></i>
+                    <div>
+                        <strong>Request Limits:</strong>
+                        <p class="mb-0 small">Maximum 5 pending requests at any time</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="d-flex align-items-center mb-0">
+                    <i class="fas fa-calendar-check fa-2x me-3"></i>
+                    <div>
+                        <strong>Seasonal Items:</strong>
+                        <p class="mb-0 small">Some equipment only available during specific seasons</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Request Form -->
+    <div class="request-card">
+        <div class="card-header-custom">
+            <h4 class="mb-0">
+                <i class="fas fa-edit me-2"></i>Submit Equipment Request
+            </h4>
+        </div>
+        <div class="card-body-custom">
+            
+            <!-- Form Requirements -->
+            <div class="form-requirements">
+                <h6 class="text-primary mb-3">
+                    <i class="fas fa-clipboard-check me-2"></i>Form Requirements
+                </h6>
+                <div class="requirement-item">
+                    <i class="fas fa-check-circle"></i>
+                    <span>Select the equipment you need from the dropdown</span>
+                </div>
+                <div class="requirement-item">
+                    <i class="fas fa-check-circle"></i>
+                    <span>Provide a clear purpose description (minimum 10 characters)</span>
+                </div>
+                <div class="requirement-item">
+                    <i class="fas fa-check-circle"></i>
+                    <span>Ensure all information is accurate before submitting</span>
+                </div>
+            </div>
+            
+            <form th:action="@{/farmer/request}" th:object="${request}" method="post" id="requestForm" novalidate>
+                
+                <!-- Farmer Information (Read-only) -->
+                <div class="row mb-4">
+                    <div class="col-12">
+                        <h6 class="text-primary mb-3">
+                            <i class="fas fa-user me-2"></i>Farmer Information
+                        </h6>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Ward</label>
+                        <input type="text" class="form-control" th:value="${farmerWard}" readonly>
+                        <small class="text-muted">Your registered ward location</small>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Request Date</label>
+                        <input type="text" class="form-control" th:value="${#temporals.format(#temporals.createNow(), 'dd MMMM yyyy')}" readonly>
+                        <small class="text-muted">Today's date</small>
+                    </div>
+                </div>
+
+                <!-- Equipment Selection -->
+                <div class="row mb-4">
+                    <div class="col-12">
+                        <h6 class="text-primary mb-3">
+                            <i class="fas fa-tractor me-2"></i>Equipment Selection
+                        </h6>
+                    </div>
+                    <div class="col-12">
+                        <div class="form-floating">
+                            <select th:field="*{equipment}" class="form-select" id="equipmentSelect" required>
+                                <option value="">Choose equipment...</option>
+                                <option th:each="equip : ${equipmentList}" 
+                                        th:value="${equip.id}" 
+                                        th:text="${equip.name + ' (' + equip.category + ')'}"
+                                        th:data-category="${equip.category}"
+                                        th:data-description="${equip.description}"
+                                        th:data-unit="${equip.unit}"
+                                        th:data-reusable="${equip.isReusable}">
+                                    Equipment Name
+                                </option>
+                            </select>
+                            <label for="equipmentSelect">
+                                <i class="fas fa-tools me-1"></i>Select Equipment *
+                            </label>
+                        </div>
+                        <div class="invalid-feedback">
+                            Please select the equipment you need.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Equipment Preview (Hidden by default, shown when equipment selected) -->
+                <div id="equipmentPreview" class="equipment-preview">
+                    <div class="row align-items-center">
+                        <div class="col-auto">
+                            <div id="equipmentIcon" class="equipment-category-icon">
+                                <i class="fas fa-tools"></i>
+                            </div>
+                        </div>
+                        <div class="col">
+                            <h6 class="mb-1" id="equipmentName">Equipment Name</h6>
+                            <p class="text-muted mb-1" id="equipmentDescription">Equipment description will appear here</p>
+                            <div class="row">
+                                <div class="col-md-4">
+                                    <small class="text-muted">
+                                        <strong>Category:</strong> <span id="equipmentCategory">-</span>
+                                    </small>
+                                </div>
+                                <div class="col-md-4">
+                                    <small class="text-muted">
+                                        <strong>Unit:</strong> <span id="equipmentUnit">-</span>
+                                    </small>
+                                </div>
+                                <div class="col-md-4">
+                                    <small class="text-muted">
+                                        <strong>Type:</strong> <span id="equipmentType">-</span>
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Purpose Description -->
+                <div class="row mb-4">
+                    <div class="col-12">
+                        <h6 class="text-primary mb-3">
+                            <i class="fas fa-clipboard me-2"></i>Purpose Description
+                        </h6>
+                    </div>
+                    <div class="col-12">
+                        <div class="form-floating">
+                            <textarea th:field="*{purpose}" 
+                                      class="form-control" 
+                                      id="purposeTextarea" 
+                                      placeholder="Describe your intended use..."
+                                      style="height: 120px;"
+                                      maxlength="500"
+                                      required></textarea>
+                            <label for="purposeTextarea">
+                                <i class="fas fa-edit me-1"></i>Describe your intended use for this equipment *
+                            </label>
+                        </div>
+                        <div class="character-counter">
+                            <span id="characterCount">0</span>/500 characters (minimum 10 required)
+                        </div>
+                        <div class="invalid-feedback">
+                            Please provide a purpose description with at least 10 characters.
+                        </div>
+                        <small class="text-muted">
+                            <i class="fas fa-info-circle me-1"></i>
+                            Be specific about how you plan to use the equipment. This helps us process your request more efficiently.
+                        </small>
+                    </div>
+                </div>
+
+                <!-- Form Actions -->
+                <div class="row">
+                    <div class="col-12">
+                        <hr class="my-4">
+                        <div class="d-flex gap-3 justify-content-end flex-wrap">
+                            <a href="/farmer/home" class="btn btn-secondary-custom">
+                                <i class="fas fa-arrow-left me-2"></i>Cancel
+                            </a>
+                            <button type="submit" 
+                                    class="btn btn-primary-custom" 
+                                    id="submitBtn"
+                                    th:disabled="${!canMakeRequest}">
+                                <i class="fas fa-paper-plane me-2"></i>Submit Request
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+            </form>
+        </div>
+    </div>
+
+    <!-- Additional Information Card -->
+    <div class="request-card mt-4">
+        <div class="card-body-custom">
+            <h5 class="text-primary mb-3">
+                <i class="fas fa-question-circle me-2"></i>Need Help?
+            </h5>
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <h6>Equipment Availability</h6>
+                        <p class="text-muted small">
+                            Equipment availability depends on current inventory levels and seasonal demand. 
+                            High-demand items are allocated on a first-come, first-served basis.
+                        </p>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <h6>Request Status</h6>
+                        <p class="text-muted small">
+                            Track your request status in the "My Requests" section. You'll be notified 
+                            of approval/rejection decisions and collection instructions.
+                        </p>
+                    </div>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-12">
+                    <div class="alert alert-info" style="border: 1px solid #bee5eb; background: #d1ecf1;">
+                        <i class="fas fa-phone me-2"></i>
+                        <strong>Questions?</strong> Contact your local agricultural office for assistance with equipment requests and farming guidance.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- Bootstrap JavaScript -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+<!-- Custom JavaScript -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.getElementById('requestForm');
+    const equipmentSelect = document.getElementById('equipmentSelect');
+    const equipmentPreview = document.getElementById('equipmentPreview');
+    const purposeTextarea = document.getElementById('purposeTextarea');
+    const characterCount = document.getElementById('characterCount');
+    const submitBtn = document.getElementById('submitBtn');
+
+    // Equipment category icons mapping
+    const categoryIcons = {
+        'SEED': { icon: 'fas fa-seedling', class: 'icon-seed' },
+        'FERTILIZER': { icon: 'fas fa-flask', class: 'icon-fertilizer' },
+        'TRACTOR': { icon: 'fas fa-tractor', class: 'icon-tractor' },
+        'PLOUGH': { icon: 'fas fa-tools', class: 'icon-plough' },
+        'SPRAYER': { icon: 'fas fa-spray-can', class: 'icon-sprayer' }
+    };
+
+    // Handle equipment selection
+    equipmentSelect.addEventListener('change', function() {
+        const selectedOption = this.options[this.selectedIndex];
+        
+        if (this.value) {
+            const category = selectedOption.dataset.category;
+            const description = selectedOption.dataset.description || 'No description available';
+            const unit = selectedOption.dataset.unit || 'Unit';
+            const isReusable = selectedOption.dataset.reusable === 'true';
+            
+            // Update preview content
+            document.getElementById('equipmentName').textContent = selectedOption.text.split(' (')[0];
+            document.getElementById('equipmentDescription').textContent = description;
+            document.getElementById('equipmentCategory').textContent = category;
+            document.getElementById('equipmentUnit').textContent = unit;
+            document.getElementById('equipmentType').textContent = isReusable ? 'Reusable' : 'Consumable';
+            
+            // Update icon
+            const iconInfo = categoryIcons[category] || { icon: 'fas fa-tools', class: 'icon-seed' };
+            const iconElement = document.getElementById('equipmentIcon');
+            iconElement.className = 'equipment-category-icon ' + iconInfo.class;
+            iconElement.innerHTML = '<i class="' + iconInfo.icon + '"></i>';
+            
+            // Show preview with animation
+            equipmentPreview.classList.add('show');
+        } else {
+            // Hide preview
+            equipmentPreview.classList.remove('show');
+        }
+    });
+
+    // Character counter for purpose textarea
+    purposeTextarea.addEventListener('input', function() {
+        const count = this.value.length;
+        const counter = document.getElementById('characterCount');
+        const counterContainer = counter.parentElement;
+        
+        counter.textContent = count;
+        
+        // Update counter styling based on character count
+        counterContainer.classList.remove('warning', 'danger');
+        if (count < 10) {
+            counterContainer.classList.add('danger');
+        } else if (count > 450) {
+            counterContainer.classList.add('warning');
+        }
+    });
+
+    // Form validation
+    function validateForm() {
+        let isValid = true;
+        
+        // Reset all previous validation states
+        form.querySelectorAll('.form-control, .form-select').forEach(element => {
+            element.classList.remove('is-invalid', 'is-valid');
+        });
+
+        // Equipment validation
+        if (!equipmentSelect.value) {
+            equipmentSelect.classList.add('is-invalid');
+            isValid = false;
+        } else {
+            equipmentSelect.classList.add('is-valid');
+        }
+
+        // Purpose validation
+        const purposeValue = purposeTextarea.value.trim();
+        if (purposeValue.length < 10) {
+            purposeTextarea.classList.add('is-invalid');
+            isValid = false;
+        } else {
+            purposeTextarea.classList.add('is-valid');
+        }
+
+        return isValid;
+    }
+
+    // Real-time validation feedback
+    equipmentSelect.addEventListener('change', function() {
+        if (this.value) {
+            this.classList.remove('is-invalid');
+            this.classList.add('is-valid');
+        }
+    });
+
+    purposeTextarea.addEventListener('blur', function() {
+        if (this.value.trim().length >= 10) {
+            this.classList.remove('is-invalid');
+            this.classList.add('is-valid');
+        }
+    });
+
+    // Form submission handling
+    form.addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        if (!validateForm()) {
+            // Scroll to first invalid field
+            const firstInvalid = form.querySelector('.is-invalid');
+            if (firstInvalid) {
+                firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                firstInvalid.focus();
+            }
+            return;
+        }
+
+        // Show loading state
+        form.classList.add('loading');
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Submitting...';
+
+        // Submit the form
+        this.submit();
+    });
+
+    // Auto-dismiss alerts after 5 seconds
+    document.querySelectorAll('.alert').forEach(function(alert) {
+        if (!alert.classList.contains('alert-danger-custom')) {
+            setTimeout(function() {
+                alert.style.opacity = '0';
+                alert.style.transform = 'translateY(-20px)';
+                setTimeout(function() {
+                    alert.remove();
+                }, 300);
+            }, 5000);
+        }
+    });
+
+    // Initialize character count
+    purposeTextarea.dispatchEvent(new Event('input'));
+});
+
+// Prevent double submission
+window.addEventListener('beforeunload', function() {
+    const submitBtn = document.getElementById('submitBtn');
+    if (submitBtn && submitBtn.disabled) {
+        return 'Your request is being submitted. Are you sure you want to leave?';
+    }
+});
+</script>
+
+</body>
+</html>

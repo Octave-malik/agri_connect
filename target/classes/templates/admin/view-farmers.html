@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Registered Farmers - AgroMovers+</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f8f9fa; }
+        .container { margin-top: 40px; max-width: 1200px; }
+        .table thead th {
+            background-color: #343a40;
+            color: #fff;
+            vertical-align: middle;
+        }
+        .btn-custom {
+            border-radius: 6px;
+            padding: 0.5rem 1rem;
+        }
+        .card {
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+        }
+    </style>
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+    <div class="container-fluid">
+        <a class="navbar-brand" href="/admin/dashboard">
+            <i class="fas fa-seedling"></i> AgroMovers+
+        </a>
+        <div class="collapse navbar-collapse">
+            <ul class="navbar-nav ms-auto">
+                <li class="nav-item"><a class="nav-link" href="/admin/dashboard"><i class="fas fa-tachometer-alt"></i> Dashboard</a></li>
+                <li class="nav-item"><a class="nav-link active" href="/admin/view-farmers"><i class="fas fa-users"></i> Farmers</a></li>
+                <li class="nav-item"><a class="nav-link text-danger" href="/logout"><i class="fas fa-sign-out-alt"></i> Logout</a></li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<div class="container">
+
+    <div class="d-flex align-items-center justify-content-between mb-4">
+        <h2 class="mb-0"><i class="fas fa-users text-primary"></i> Registered Farmers</h2>
+        <a href="/register" class="btn btn-success btn-custom">
+            <i class="fas fa-plus-circle"></i> Register New Farmer
+        </a>
+    </div>
+
+    <div class="card">
+        <div class="card-body p-0">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th><i class="fas fa-id-badge"></i> ID</th>
+                        <th><i class="fas fa-user"></i> First Name</th>
+                        <th><i class="fas fa-user"></i> Last Name</th>
+                        <th><i class="fas fa-user-circle"></i> Username</th>
+                        <th><i class="fas fa-envelope"></i> Email</th>
+                        <th><i class="fas fa-phone"></i> Phone</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="farmer : ${farmers}">
+                        <td th:text="${farmer.id}"></td>
+                        <td th:text="${farmer.firstName}">First</td>
+                        <td th:text="${farmer.lastName}">Last</td>
+                        <td th:text="${farmer.username}"></td>
+                        <td th:text="${farmer.email}"></td>
+                        <td th:text="${farmer.phone}"></td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(farmers)}">
+                        <td colspan="6" class="text-center text-muted py-3">No farmers registered yet.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Inventory Management - AgroMovers+</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { background-color: #f8f9fa; }
+        .inventory-container { margin: 20px auto; max-width: 1400px; }
+        .inventory-card {
+            border: none;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 1rem;
+            transition: all 0.3s ease;
+        }
+        .inventory-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+        }
+        .stock-level {
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-size: 0.875rem;
+            font-weight: 600;
+        }
+        .stock-high { background-color: #d1edff; color: #0c5460; }
+        .stock-medium { background-color: #fff3cd; color: #856404; }
+        .stock-low { background-color: #f8d7da; color: #721c24; }
+        .stock-empty { background-color: #e2e3e5; color: #41464b; }
+        .equipment-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            margin-right: 1rem;
+        }
+        .icon-seed { background-color: #e8f5e8; color: #4CAF50; }
+        .icon-fertilizer { background-color: #fff3e0; color: #FF9800; }
+        .icon-plough { background-color: #e3f2fd; color: #2196F3; }
+        .stats-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 15px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        .warehouse-badge {
+            background-color: #e9ecef;
+            color: #495057;
+            padding: 0.25rem 0.75rem;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            margin: 0.125rem;
+        }
+        .update-form {
+            display: none;
+            background-color: #f8f9fa;
+            padding: 1rem;
+            border-radius: 8px;
+            margin-top: 0.5rem;
+            border: 1px solid #dee2e6;
+        }
+        .btn-toggle {
+            transition: all 0.3s ease;
+        }
+        .btn-toggle:hover {
+            transform: translateY(-1px);
+        }
+        .inventory-search {
+            background-color: white;
+            border-radius: 10px;
+            padding: 1rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+    </style>
+</head>
+<body>
+
+<!-- Navigation -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+    <div class="container-fluid">
+        <a class="navbar-brand" href="/government/dashboard">
+            <i class="fas fa-seedling"></i> AgroMovers+
+        </a>
+        <div class="collapse navbar-collapse">
+            <ul class="navbar-nav ms-auto">
+                <li class="nav-item"><a class="nav-link" href="/government/dashboard"><i class="fas fa-tachometer-alt"></i> Dashboard</a></li>
+                <li class="nav-item"><a class="nav-link" href="/government/requests"><i class="fas fa-clipboard-list"></i> Requests</a></li>
+                <li class="nav-item"><a class="nav-link" href="/government/distributions"><i class="fas fa-truck"></i> Distributions</a></li>
+                <li class="nav-item"><a class="nav-link active" href="/government/inventory"><i class="fas fa-warehouse"></i> Inventory</a></li>
+                <li class="nav-item"><a class="nav-link" href="/government/returns"><i class="fas fa-undo"></i> Returns</a></li>
+                <li class="nav-item"><a class="nav-link" href="/government/feedback"><i class="fas fa-comments"></i> Feedback</a></li>
+                <li class="nav-item"><a class="nav-link" href="/government/announcements"><i class="fas fa-bullhorn"></i> Announcements</a></li>
+
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle" href="#" id="officerDropdown" role="button" data-bs-toggle="dropdown">
+                        <i class="fas fa-user-circle"></i> <span th:text="${currentOfficer?.firstName + ' ' + currentOfficer?.lastName ?: 'Officer'}">Officer</span>
+                    </a>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item" href="/government/profile"><i class="fas fa-user-edit"></i> Profile</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item text-danger" href="/logout"><i class="fas fa-sign-out-alt"></i> Logout</a></li>
+                    </ul>
+                </li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<!-- Main Content -->
+<div class="container inventory-container">
+
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h2 class="text-dark mb-1">
+                        <i class="fas fa-warehouse text-primary"></i> Inventory Management
+                    </h2>
+                    <p class="text-muted mb-0">Manage equipment stock levels and process returns</p>
+                </div>
+                <div>
+                    <a href="/government/dashboard" class="btn btn-outline-secondary">
+                        <i class="fas fa-arrow-left"></i> Back to Dashboard
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Error/Success Messages -->
+    <div th:if="${error}" class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="fas fa-exclamation-triangle"></i>
+        <span th:text="${error}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+
+    <div th:if="${success}" class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="fas fa-check-circle"></i>
+        <span th:text="${success}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+
+    <!-- Statistics Dashboard -->
+    <div class="stats-card">
+        <div class="row align-items-center">
+            <div class="col-lg-8">
+                <h4 class="mb-2">Inventory Overview</h4>
+                <div class="row">
+                    <div class="col-md-3">
+                        <div class="text-center">
+                            <h3 class="mb-1" th:text="${totalItems ?: 0}">0</h3>
+                            <small>Total Items</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="text-center">
+                            <h3 class="mb-1" th:text="${lowStockCount ?: 0}">0</h3>
+                            <small>Low Stock Alerts</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="text-center">
+                            <h3 class="mb-1" th:text="${#numbers.formatDecimal(totalValue ?: 0, 0, 0)}">0</h3>
+                            <small>Total Units</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="text-center">
+                            <h3 class="mb-1" th:text="${assignedWarehouses?.size() ?: 0}">0</h3>
+                            <small>Warehouses</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-4">
+                <div class="text-center">
+                    <h6 class="mb-2">Assigned Warehouses:</h6>
+                    <div>
+                        <span th:each="warehouse : ${assignedWarehouses}" class="warehouse-badge" th:text="${warehouse.name}">Warehouse</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Search and Filter -->
+    <div class="inventory-search">
+        <div class="row align-items-center">
+            <div class="col-md-6">
+                <div class="input-group">
+                    <span class="input-group-text"><i class="fas fa-search"></i></span>
+                    <input type="text" class="form-control" id="searchInventory" placeholder="Search equipment...">
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="d-flex gap-2">
+                    <select class="form-select" id="warehouseFilter">
+                        <option value="">All Warehouses</option>
+                        <option th:each="warehouse : ${assignedWarehouses}" th:value="${warehouse.name}" th:text="${warehouse.name}">Warehouse</option>
+                    </select>
+                    <select class="form-select" id="stockFilter">
+                        <option value="">All Stock Levels</option>
+                        <option value="low">Low Stock Only</option>
+                        <option value="empty">Empty Only</option>
+                        <option value="adequate">Adequate Stock</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Inventory Items -->
+    <div class="row" id="inventoryContainer">
+        <div th:if="${inventory != null and !#lists.isEmpty(inventory)}">
+            <div class="col-lg-6 mb-4 inventory-item" th:each="item : ${inventory}" 
+                 th:data-equipment="${#strings.toLowerCase(item.equipment.name)}"
+                 th:data-warehouse="${item.warehouse.name}"
+                 th:data-stock="${item.quantityAvailable > 500 ? 'high' : (item.quantityAvailable > 100 ? 'medium' : (item.quantityAvailable > 0 ? 'low' : 'empty'))}">
+                <div class="card inventory-card">
+                    <div class="card-body">
+                        <div class="d-flex align-items-start">
+                            <!-- Equipment Icon -->
+                            <div class="equipment-icon" th:classappend="${#strings.toLowerCase(item.equipment.category) == 'seed' ? 'icon-seed' : (#strings.toLowerCase(item.equipment.category) == 'fertilizer' ? 'icon-fertilizer' : 'icon-plough')}">
+                                <i th:class="${#strings.toLowerCase(item.equipment.category) == 'seed' ? 'fas fa-seedling' : (#strings.toLowerCase(item.equipment.category) == 'fertilizer' ? 'fas fa-flask' : 'fas fa-tractor')}"></i>
+                            </div>
+
+                            <div class="flex-grow-1">
+                                <!-- Equipment Info -->
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <div>
+                                        <h5 class="mb-1" th:text="${item.equipment.name}">Equipment Name</h5>
+                                        <small class="text-muted" th:text="${item.equipment.category}">Category</small>
+                                    </div>
+                                    <div class="text-end">
+                                        <span class="stock-level"
+                                              th:classappend="${item.quantityAvailable > 500 ? 'stock-high' : (item.quantityAvailable > 100 ? 'stock-medium' : (item.quantityAvailable > 0 ? 'stock-low' : 'stock-empty'))}">
+                                            <span th:text="${#numbers.formatDecimal(item.quantityAvailable, 0, 0) + ' ' + item.equipment.unit}">0 units</span>
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <!-- Warehouse and Last Updated -->
+                                <div class="mb-3">
+                                    <small class="text-muted">
+                                        <i class="fas fa-map-marker-alt"></i> <span th:text="${item.warehouse.name}">Warehouse</span> •
+                                        <i class="fas fa-clock"></i> Updated <span th:text="${item.lastUpdated != null ? #temporals.format(item.lastUpdated, 'dd MMM HH:mm') : 'Never'}">Never</span>
+                                    </small>
+                                </div>
+
+                                <!-- Stock Level Indicator -->
+                                <div class="mb-3">
+                                    <div class="progress" style="height: 6px;">
+                                        <div class="progress-bar" 
+                                             th:style="'width: ' + ${item.quantityAvailable > 1000 ? 100 : (item.quantityAvailable / 1000.0 * 100)} + '%;'"
+                                             th:classappend="${item.quantityAvailable > 500 ? 'bg-success' : (item.quantityAvailable > 100 ? 'bg-warning' : 'bg-danger')}">
+                                        </div>
+                                    </div>
+                                    <small class="text-muted">
+                                        Stock Level: <span th:text="${item.quantityAvailable > 500 ? 'Good' : (item.quantityAvailable > 100 ? 'Medium' : (item.quantityAvailable > 0 ? 'Low' : 'Empty'))}">Good</span>
+                                    </small>
+                                </div>
+
+                                <!-- Action Buttons -->
+                                <div class="d-flex gap-2 flex-wrap">
+                                    <button class="btn btn-sm btn-primary btn-toggle" th:onclick="'toggleUpdateForm(' + ${item.id} + ')'">
+                                        <i class="fas fa-edit"></i> Update Stock
+                                    </button>
+                                    <button class="btn btn-sm btn-success btn-toggle" th:onclick="'toggleReturnForm(' + ${item.id} + ')'">
+                                        <i class="fas fa-plus"></i> Process Return
+                                    </button>
+                                    <span th:if="${item.quantityAvailable <= 100}" class="btn btn-sm btn-warning">
+                                        <i class="fas fa-exclamation-triangle"></i> Low Stock Alert
+                                    </span>
+                                </div>
+
+                                <!-- Update Stock Form -->
+                                <div th:id="'updateForm' + ${item.id}" class="update-form">
+                                    <h6><i class="fas fa-edit"></i> Update Stock Level</h6>
+                                    <form th:action="@{/government/inventory/{id}/update(id=${item.id})}" method="post">
+                                        <div class="row g-2">
+                                            <div class="col-md-8">
+                                                <div class="input-group">
+                                                    <input type="number" class="form-control" name="newQuantity" 
+                                                           th:value="${item.quantityAvailable}" 
+                                                           min="0" step="0.1" required>
+                                                    <span class="input-group-text" th:text="${item.equipment.unit}">unit</span>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-4">
+                                                <button type="submit" class="btn btn-primary btn-sm w-100" onclick="return confirm('Update stock level?')">
+                                                    <i class="fas fa-save"></i> Update
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <small class="text-muted">Current: <span th:text="${#numbers.formatDecimal(item.quantityAvailable, 0, 1)} + ' ' + ${item.equipment.unit}">0 units</span></small>
+                                    </form>
+                                </div>
+
+                                <!-- Return Form -->
+                                <div th:id="'returnForm' + ${item.id}" class="update-form">
+                                    <h6><i class="fas fa-plus"></i> Process Equipment Return</h6>
+                                    <form th:action="@{/government/inventory/{id}/return(id=${item.id})}" method="post">
+                                        <div class="row g-2">
+                                            <div class="col-md-8">
+                                                <div class="input-group">
+                                                    <input type="number" class="form-control" name="quantityReturned" 
+                                                           placeholder="Enter quantity returned" 
+                                                           min="0.1" step="0.1" required>
+                                                    <span class="input-group-text" th:text="${item.equipment.unit}">unit</span>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-4">
+                                                <button type="submit" class="btn btn-success btn-sm w-100" onclick="return confirm('Process this return?')">
+                                                    <i class="fas fa-plus"></i> Add to Stock
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <small class="text-muted">This will add the returned quantity to current stock</small>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Empty State -->
+        <div th:if="${inventory == null or #lists.isEmpty(inventory)}" class="col-12">
+            <div class="text-center py-5">
+                <i class="fas fa-warehouse fa-4x text-muted mb-3"></i>
+                <h4 class="text-muted">No Inventory Items Found</h4>
+                <p class="text-muted">No equipment inventory is available in your assigned warehouses.</p>
+                <a href="/government/dashboard" class="btn btn-primary">
+                    <i class="fas fa-arrow-left"></i> Return to Dashboard
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions Footer -->
+    <div class="row mt-4 pt-4 border-top">
+        <div class="col-12 text-center">
+            <div class="btn-group" role="group">
+                <button onclick="window.print()" class="btn btn-outline-secondary">
+                    <i class="fas fa-print"></i> Print Inventory Report
+                </button>
+                <button onclick="exportToCSV()" class="btn btn-outline-info">
+                    <i class="fas fa-download"></i> Export to CSV
+                </button>
+                <a href="/government/returns" class="btn btn-outline-warning">
+                    <i class="fas fa-undo"></i> Manage Returns
+                </a>
+                <a href="/government/help" class="btn btn-outline-info">
+                    <i class="fas fa-question-circle"></i> Help
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Search and filter functionality
+    const searchInput = document.getElementById('searchInventory');
+    const warehouseFilter = document.getElementById('warehouseFilter');
+    const stockFilter = document.getElementById('stockFilter');
+    const inventoryItems = document.querySelectorAll('.inventory-item');
+
+    function filterInventory() {
+        const searchTerm = searchInput.value.toLowerCase();
+        const warehouseValue = warehouseFilter.value.toLowerCase();
+        const stockValue = stockFilter.value;
+
+        inventoryItems.forEach(item => {
+            const equipmentName = item.dataset.equipment;
+            const warehouseName = item.dataset.warehouse.toLowerCase();
+            const stockLevel = item.dataset.stock;
+
+            const matchesSearch = equipmentName.includes(searchTerm);
+            const matchesWarehouse = !warehouseValue || warehouseName.includes(warehouseValue);
+            const matchesStock = !stockValue || stockLevel === stockValue || 
+                               (stockValue === 'adequate' && (stockLevel === 'high' || stockLevel === 'medium'));
+
+            if (matchesSearch && matchesWarehouse && matchesStock) {
+                item.style.display = 'block';
+            } else {
+                item.style.display = 'none';
+            }
+        });
+
+        // Check if any items are visible
+        const visibleItems = document.querySelectorAll('.inventory-item[style="display: block"], .inventory-item:not([style*="display: none"])');
+        const emptyState = document.getElementById('emptyFilterState');
+        
+        if (visibleItems.length === 0 && inventoryItems.length > 0) {
+            if (!emptyState) {
+                const container = document.getElementById('inventoryContainer');
+                const emptyDiv = document.createElement('div');
+                emptyDiv.id = 'emptyFilterState';
+                emptyDiv.className = 'col-12 text-center py-5';
+                emptyDiv.innerHTML = `
+                    <i class="fas fa-search fa-4x text-muted mb-3"></i>
+                    <h4 class="text-muted">No Items Match Your Filter</h4>
+                    <p class="text-muted">Try adjusting your search terms or filters.</p>
+                    <button onclick="clearAllFilters()" class="btn btn-outline-primary">Clear Filters</button>
+                `;
+                container.appendChild(emptyDiv);
+            }
+        } else if (emptyState) {
+            emptyState.remove();
+        }
+    }
+
+    // Event listeners for filtering
+    searchInput.addEventListener('input', filterInventory);
+    warehouseFilter.addEventListener('change', filterInventory);
+    stockFilter.addEventListener('change', filterInventory);
+
+    // Auto-dismiss alerts
+    document.querySelectorAll('.alert-dismissible').forEach(alert => {
+        setTimeout(() => {
+            if (bootstrap.Alert.getOrCreateInstance) {
+                new bootstrap.Alert(alert).close();
+            }
+        }, 5000);
+    });
+
+    // Card hover animations
+    document.querySelectorAll('.inventory-card').forEach(card => {
+        card.addEventListener('mouseenter', () => {
+            card.style.transform = 'translateY(-4px)';
+        });
+        card.addEventListener('mouseleave', () => {
+            card.style.transform = 'translateY(0px)';
+        });
+    });
+});
+
+// Toggle form functions
+function toggleUpdateForm(id) {
+    const form = document.getElementById('updateForm' + id);
+    const returnForm = document.getElementById('returnForm' + id);
+    
+    // Hide return form if it's open
+    if (returnForm && returnForm.style.display === 'block') {
+        returnForm.style.display = 'none';
+    }
+    
+    // Toggle update form
+    if (form.style.display === 'block') {
+        form.style.display = 'none';
+    } else {
+        form.style.display = 'block';
+        // Focus on input
+        const input = form.querySelector('input[name="newQuantity"]');
+        if (input) input.focus();
+    }
+}
+
+function toggleReturnForm(id) {
+    const form = document.getElementById('returnForm' + id);
+    const updateForm = document.getElementById('updateForm' + id);
+    
+    // Hide update form if it's open
+    if (updateForm && updateForm.style.display === 'block') {
+        updateForm.style.display = 'none';
+    }
+    
+    // Toggle return form
+    if (form.style.display === 'block') {
+        form.style.display = 'none';
+    } else {
+        form.style.display = 'block';
+        // Focus on input
+        const input = form.querySelector('input[name="quantityReturned"]');
+        if (input) input.focus();
+    }
+}
+
+// Clear all filters
+function clearAllFilters() {
+    document.getElementById('searchInventory').value = '';
+    document.getElementById('warehouseFilter').value = '';
+    document.getElementById('stockFilter').value = '';
+    
+    // Show all items
+    document.querySelectorAll('.inventory-item').forEach(item => {
+        item.style.display = 'block';
+    });
+    
+    // Remove empty state if exists
+    const emptyState = document.getElementById('emptyFilterState');
+    if (emptyState) {
+        emptyState.remove();
+    }
+}
+
+// Export to CSV functionality
+function exportToCSV() {
+    const items = document.querySelectorAll('.inventory-item[style="display: block"], .inventory-item:not([style*="display: none"])');
+    let csv = 'Equipment,Category,Warehouse,Current Stock,Unit,Status,Last Updated\n';
+    
+    items.forEach(item => {
+        const card = item.querySelector('.inventory-card');
+        const name = card.querySelector('h5').textContent;
+        const category = card.querySelector('small').textContent;
+        const warehouse = card.querySelector('[data-warehouse]')?.dataset.warehouse || 'N/A';
+        const stock = card.querySelector('.stock-level span').textContent;
+        const status = card.querySelector('.progress-bar').classList.contains('bg-success') ? 'Good' : 
+                      card.querySelector('.progress-bar').classList.contains('bg-warning') ? 'Medium' : 'Low';
+        
+        csv += `"${name}","${category}","${warehouse}","${stock}","${status}","${new Date().toLocaleDateString()}"\n`;
+    });
+    
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'inventory_report_' + new Date().toISOString().split('T')[0] + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    window.URL.revokeObjectURL(url);
+}
+</script>
+
+</body>
+</html>

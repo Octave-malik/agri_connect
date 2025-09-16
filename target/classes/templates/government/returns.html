@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Returns Management - AgroMovers+</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { background-color: #f8f9fa; }
+        .returns-container { margin: 20px auto; max-width: 1400px; }
+        .returns-card {
+            border: none;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 1rem;
+            transition: all 0.3s ease;
+        }
+        .returns-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+        }
+        .return-status {
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-size: 0.875rem;
+            font-weight: 600;
+        }
+        .status-pending { background-color: #fff3cd; color: #856404; border: 1px solid #ffeaa7; }
+        .status-overdue { background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .status-returned { background-color: #d1edff; color: #0c5460; border: 1px solid #b8daff; }
+        .status-due-soon { background-color: #e2e3e5; color: #41464b; border: 1px solid #ced4da; }
+        .farmer-info {
+            display: flex;
+            align-items: center;
+            margin-bottom: 0.75rem;
+        }
+        .farmer-avatar {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            background: linear-gradient(45deg, #4CAF50, #45a049);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            margin-right: 1rem;
+            font-size: 1.1rem;
+        }
+        .equipment-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 0.75rem;
+            font-size: 1.2rem;
+        }
+        .icon-seed { background-color: #e8f5e8; color: #4CAF50; }
+        .icon-fertilizer { background-color: #fff3e0; color: #FF9800; }
+        .icon-plough { background-color: #e3f2fd; color: #2196F3; }
+        .stats-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 15px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        .days-indicator {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.25rem 0.75rem;
+            border-radius: 15px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin-left: 0.5rem;
+        }
+        .days-ok { background-color: #d4edda; color: #155724; }
+        .days-warning { background-color: #fff3cd; color: #856404; }
+        .days-danger { background-color: #f8d7da; color: #721c24; }
+        .timeline-item {
+            padding: 0.75rem 1rem;
+            border-left: 3px solid #dee2e6;
+            margin-left: 1rem;
+            position: relative;
+        }
+        .timeline-item::before {
+            content: '';
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background-color: #6c757d;
+            position: absolute;
+            left: -6px;
+            top: 1rem;
+        }
+        .timeline-approved::before { background-color: #28a745; }
+        .timeline-due::before { background-color: #ffc107; }
+        .timeline-overdue::before { background-color: #dc3545; }
+        .filter-tabs {
+            background-color: white;
+            border-radius: 12px;
+            padding: 1rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .contact-btn {
+            background: linear-gradient(45deg, #28a745, #20c997);
+            border: none;
+            color: white;
+            padding: 0.4rem 1rem;
+            border-radius: 20px;
+            font-size: 0.875rem;
+            transition: all 0.3s ease;
+        }
+        .contact-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(40, 167, 69, 0.3);
+        }
+        .mark-returned-btn {
+            background: linear-gradient(45deg, #007bff, #0056b3);
+            border: none;
+            color: white;
+            padding: 0.4rem 1rem;
+            border-radius: 20px;
+            font-size: 0.875rem;
+            transition: all 0.3s ease;
+        }
+        .mark-returned-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0, 123, 255, 0.3);
+        }
+        .return-form {
+            display: none;
+            background-color: #f8f9fa;
+            padding: 1rem;
+            border-radius: 8px;
+            margin-top: 1rem;
+            border: 1px solid #dee2e6;
+        }
+    </style>
+</head>
+<body>
+
+<!-- Navigation -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+    <div class="container-fluid">
+        <a class="navbar-brand" href="/government/dashboard">
+            <i class="fas fa-seedling"></i> AgroMovers+
+        </a>
+        <div class="collapse navbar-collapse">
+            <ul class="navbar-nav ms-auto">
+                <li class="nav-item"><a class="nav-link" href="/government/dashboard"><i class="fas fa-tachometer-alt"></i> Dashboard</a></li>
+                <li class="nav-item"><a class="nav-link" href="/government/requests"><i class="fas fa-clipboard-list"></i> Requests</a></li>
+                <li class="nav-item"><a class="nav-link" href="/government/distributions"><i class="fas fa-truck"></i> Distributions</a></li>
+                <li class="nav-item"><a class="nav-link" href="/government/inventory"><i class="fas fa-warehouse"></i> Inventory</a></li>
+                <li class="nav-item"><a class="nav-link active" href="/government/returns"><i class="fas fa-undo"></i> Returns</a></li>
+                <li class="nav-item"><a class="nav-link" href="/government/feedback"><i class="fas fa-comments"></i> Feedback</a></li>
+                <li class="nav-item"><a class="nav-link" href="/government/announcements"><i class="fas fa-bullhorn"></i> Announcements</a></li>
+
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle" href="#" id="officerDropdown" role="button" data-bs-toggle="dropdown">
+                        <i class="fas fa-user-circle"></i> <span th:text="${currentOfficer?.firstName + ' ' + currentOfficer?.lastName ?: 'Officer'}">Officer</span>
+                    </a>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item" href="/government/profile"><i class="fas fa-user-edit"></i> Profile</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item text-danger" href="/logout"><i class="fas fa-sign-out-alt"></i> Logout</a></li>
+                    </ul>
+                </li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<!-- Main Content -->
+<div class="container returns-container">
+
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h2 class="text-dark mb-1">
+                        <i class="fas fa-undo text-primary"></i> Returns Management
+                    </h2>
+                    <p class="text-muted mb-0">Track and manage reusable equipment returns</p>
+                </div>
+                <div>
+                    <a href="/government/dashboard" class="btn btn-outline-secondary">
+                        <i class="fas fa-arrow-left"></i> Back to Dashboard
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Error/Success Messages -->
+    <div th:if="${error}" class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="fas fa-exclamation-triangle"></i>
+        <span th:text="${error}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+
+    <div th:if="${success}" class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="fas fa-check-circle"></i>
+        <span th:text="${success}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+
+    <!-- Statistics Dashboard -->
+    <div class="stats-card">
+        <div class="row align-items-center">
+            <div class="col-lg-8">
+                <h4 class="mb-2">Returns Overview</h4>
+                <div class="row" id="statsContainer">
+                    <div class="col-md-3">
+                        <div class="text-center">
+                            <h3 class="mb-1" id="totalReusable">0</h3>
+                            <small>Total Reusable Items</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="text-center">
+                            <h3 class="mb-1" id="pendingReturns">0</h3>
+                            <small>Pending Returns</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="text-center">
+                            <h3 class="mb-1" id="overdueReturns">0</h3>
+                            <small>Overdue Returns</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="text-center">
+                            <h3 class="mb-1" id="completedReturns">0</h3>
+                            <small>Completed Returns</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-4">
+                <div class="text-center">
+                    <h6 class="mb-2">Return Deadline Policy:</h6>
+                    <div class="small text-white-50">
+                        <i class="fas fa-info-circle"></i> Reusable equipment should be returned within 7 days of approval.<br>
+                        Items overdue by 10+ days require immediate action.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter Tabs -->
+    <div class="filter-tabs">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <div class="btn-group" role="group" id="statusFilters">
+                    <input type="radio" class="btn-check" name="returnFilter" id="filterAll" checked>
+                    <label class="btn btn-outline-primary" for="filterAll">All Items</label>
+                    
+                    <input type="radio" class="btn-check" name="returnFilter" id="filterPending">
+                    <label class="btn btn-outline-warning" for="filterPending">Pending Returns</label>
+                    
+                    <input type="radio" class="btn-check" name="returnFilter" id="filterOverdue">
+                    <label class="btn btn-outline-danger" for="filterOverdue">Overdue</label>
+                    
+                    <input type="radio" class="btn-check" name="returnFilter" id="filterReturned">
+                    <label class="btn btn-outline-success" for="filterReturned">Completed</label>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="input-group">
+                    <span class="input-group-text"><i class="fas fa-search"></i></span>
+                    <input type="text" class="form-control" id="searchReturns" placeholder="Search farmer or equipment...">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Returns Items -->
+    <div class="row" id="returnsContainer">
+        <div th:if="${reusableEquipment != null and !#lists.isEmpty(reusableEquipment)}">
+            <!-- Calculate days since request using Java time utilities -->
+            <div class="col-lg-6 mb-4 return-item" th:each="item : ${reusableEquipment}"
+                 th:with="daysSinceRequest=${T(java.time.temporal.ChronoUnit).DAYS.between(item.requestedAt, T(java.time.LocalDate).now())}"
+                 th:data-farmer="${#strings.toLowerCase(item.farmer.firstName + ' ' + item.farmer.lastName)}"
+                 th:data-equipment="${#strings.toLowerCase(item.equipment.name)}"
+                 th:data-days="${daysSinceRequest}"
+                 th:data-status="${daysSinceRequest > 10 ? 'overdue' : (daysSinceRequest > 7 ? 'pending' : 'ok')}"
+                 th:data-item-id="${item.id}"
+                 th:data-farmer-phone="${item.farmer.phone ?: ''}"
+                 th:data-farmer-name="${item.farmer.firstName + ' ' + item.farmer.lastName}">
+                
+                <div class="card returns-card">
+                    <div class="card-body">
+                        <!-- Farmer Information -->
+                        <div class="farmer-info">
+                            <div class="farmer-avatar" th:text="${#strings.substring(item.farmer.firstName, 0, 1) + #strings.substring(item.farmer.lastName, 0, 1)}">FN</div>
+                            <div class="flex-grow-1">
+                                <h6 class="mb-1" th:text="${item.farmer.firstName + ' ' + item.farmer.lastName}">Farmer Name</h6>
+                                <small class="text-muted">
+                                    <i class="fas fa-phone"></i> 
+                                    <span th:if="${item.farmer != null and item.farmer.phone != null}" th:text="${item.farmer.phone}">Phone</span>
+                                    <span th:if="${item.farmer == null or item.farmer.phone == null}">No phone</span>
+                                    
+                                    <i class="fas fa-map-marker-alt"></i>
+                                    <span th:if="${item.farmer != null and item.farmer.ward != null}" th:text="${item.farmer.ward}">Ward</span>
+                                    <span th:if="${item.farmer == null or item.farmer.ward == null}">No Ward</span>
+                                </small>
+                            </div>
+                            <div class="text-end">
+                                <span class="return-status" 
+                                      th:classappend="${daysSinceRequest > 10 ? 'status-overdue' : (daysSinceRequest > 7 ? 'status-pending' : (daysSinceRequest > 5 ? 'status-due-soon' : 'status-returned'))}">
+                                    <span th:if="${daysSinceRequest > 10}">
+                                        <i class="fas fa-exclamation-triangle"></i> Overdue
+                                    </span>
+                                    <span th:if="${daysSinceRequest <= 10 && daysSinceRequest > 7}">
+                                        <i class="fas fa-clock"></i> Due Return
+                                    </span>
+                                    <span th:if="${daysSinceRequest <= 7 && daysSinceRequest > 5}">
+                                        <i class="fas fa-calendar-alt"></i> Due Soon
+                                    </span>
+                                    <span th:if="${daysSinceRequest <= 5}">
+                                        <i class="fas fa-check-circle"></i> On Time
+                                    </span>
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- Equipment Information -->
+                        <div class="d-flex align-items-center mb-3">
+                            <div class="equipment-icon" th:classappend="${#strings.toLowerCase(item.equipment.category) == 'seed' ? 'icon-seed' : (#strings.toLowerCase(item.equipment.category) == 'fertilizer' ? 'icon-fertilizer' : 'icon-plough')}">
+                                <i th:class="${#strings.toLowerCase(item.equipment.category) == 'seed' ? 'fas fa-seedling' : (#strings.toLowerCase(item.equipment.category) == 'fertilizer' ? 'fas fa-flask' : 'fas fa-tractor')}"></i>
+                            </div>
+                            <div class="flex-grow-1">
+                                <h6 class="mb-1" th:text="${item.equipment.name}">Equipment Name</h6>
+                                <small class="text-muted" th:text="${item.equipment.category + ' • ' + (item.equipment.isReusable ? 'Reusable' : 'Single Use')}">Category</small>
+                            </div>
+                            <div class="text-end">
+                                <span class="days-indicator" 
+                                      th:classappend="${daysSinceRequest > 10 ? 'days-danger' : (daysSinceRequest > 7 ? 'days-warning' : 'days-ok')}">
+                                    <span th:text="${daysSinceRequest}">0</span> days
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- Timeline -->
+                        <div class="mb-3">
+                            <div class="timeline-item timeline-approved">
+                                <small class="text-muted">
+                                    <strong>Approved:</strong> <span th:text="${#temporals.format(item.requestedAt, 'dd MMM yyyy')}">Date</span>
+                                    <br>
+                                    Purpose: 
+                                    <span th:if="${item.purpose != null and !#strings.isEmpty(item.purpose)}" th:text="${item.purpose}">Purpose</span>
+                                    <span th:if="${item.purpose == null or #strings.isEmpty(item.purpose)}">Not specified</span>
+                                </small>
+                            </div>
+                            <div class="timeline-item" th:classappend="${daysSinceRequest > 7 ? 'timeline-due' : 'timeline-approved'}">
+                                <small class="text-muted">
+                                    <strong>Expected Return:</strong> <span th:text="${#temporals.format(item.requestedAt.plusDays(7), 'dd MMM yyyy')}">Return Date</span>
+                                    <span th:if="${daysSinceRequest > 7}">
+                                        <br><span class="text-warning">⚠️ Return deadline passed</span>
+                                    </span>
+                                </small>
+                            </div>
+                        </div>
+
+                        <!-- Action Buttons - Using data attributes instead of inline event handlers -->
+                        <div class="d-flex gap-2 flex-wrap">
+                            <button class="contact-btn contact-farmer-btn">
+                                <i class="fas fa-phone"></i> Contact Farmer
+                            </button>
+                            <button class="mark-returned-btn toggle-return-form-btn">
+                                <i class="fas fa-check"></i> Mark as Returned
+                            </button>
+                            <button class="btn btn-outline-secondary btn-sm send-reminder-btn">
+                                <i class="fas fa-bell"></i> Send Reminder
+                            </button>
+                        </div>
+
+                        <!-- Return Form -->
+                        <div th:id="'returnForm' + ${item.id}" class="return-form">
+                            <h6><i class="fas fa-undo"></i> Mark Equipment as Returned</h6>
+                            <form th:action="@{/government/returns/{id}/complete(id=${item.id})}" method="post">
+                                <div class="row g-2">
+                                    <div class="col-md-6">
+                                        <label class="form-label">Condition on Return:</label>
+                                        <select class="form-select" name="condition" required>
+                                            <option value="">Select condition...</option>
+                                            <option value="excellent">Excellent - Like new</option>
+                                            <option value="good">Good - Minor wear</option>
+                                            <option value="fair">Fair - Some damage</option>
+                                            <option value="poor">Poor - Significant damage</option>
+                                            <option value="damaged">Damaged - Needs repair</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Return Date:</label>
+                                        <input type="date" class="form-control" name="returnDate" th:value="${#temporals.format(T(java.time.LocalDate).now(), 'yyyy-MM-dd')}" required>
+                                    </div>
+                                </div>
+                                <div class="mt-2">
+                                    <label class="form-label">Notes (Optional):</label>
+                                    <textarea class="form-control" name="notes" rows="2" placeholder="Any additional notes about the return..."></textarea>
+                                </div>
+                                <div class="mt-3">
+                                    <button type="submit" class="btn btn-success btn-sm" onclick="return confirm('Mark this equipment as returned?')">
+                                        <i class="fas fa-check"></i> Confirm Return
+                                    </button>
+                                    <button type="button" class="btn btn-outline-secondary btn-sm cancel-return-form-btn">
+                                        Cancel
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Empty State -->
+        <div th:if="${reusableEquipment == null or #lists.isEmpty(reusableEquipment)}" class="col-12">
+            <div class="text-center py-5">
+                <i class="fas fa-undo fa-4x text-muted mb-3"></i>
+                <h4 class="text-muted">No Reusable Equipment Items</h4>
+                <p class="text-muted">No reusable equipment has been approved yet that requires return tracking.</p>
+                <a href="/government/requests" class="btn btn-primary">
+                    <i class="fas fa-clipboard-list"></i> Review Requests
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bulk Actions Footer -->
+    <div class="row mt-4 pt-4 border-top" th:if="${reusableEquipment != null and !#lists.isEmpty(reusableEquipment)}">
+        <div class="col-12 text-center">
+            <div class="btn-group" role="group">
+                <button onclick="sendBulkReminders()" class="btn btn-outline-warning">
+                    <i class="fas fa-bell"></i> Send Bulk Reminders
+                </button>
+                <button onclick="exportReturnsReport()" class="btn btn-outline-info">
+                    <i class="fas fa-download"></i> Export Returns Report
+                </button>
+                <button onclick="window.print()" class="btn btn-outline-secondary">
+                    <i class="fas fa-print"></i> Print Report
+                </button>
+                <a href="/government/help" class="btn btn-outline-info">
+                    <i class="fas fa-question-circle"></i> Help
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Calculate and update statistics
+    updateStatistics();
+    
+    // Search and filter functionality
+    const searchInput = document.getElementById('searchReturns');
+    const filterButtons = document.querySelectorAll('input[name="returnFilter"]');
+    const returnItems = document.querySelectorAll('.return-item');
+
+    function filterReturns() {
+        const searchTerm = searchInput.value.toLowerCase();
+        const activeFilter = document.querySelector('input[name="returnFilter"]:checked').id;
+        
+        returnItems.forEach(item => {
+            const farmerName = item.dataset.farmer;
+            const equipmentName = item.dataset.equipment;
+            const status = item.dataset.status;
+            
+            const matchesSearch = farmerName.includes(searchTerm) || equipmentName.includes(searchTerm);
+            const matchesFilter = activeFilter === 'filterAll' || 
+                                (activeFilter === 'filterPending' && (status === 'pending' || status === 'ok')) ||
+                                (activeFilter === 'filterOverdue' && status === 'overdue') ||
+                                (activeFilter === 'filterReturned' && status === 'returned');
+            
+            if (matchesSearch && matchesFilter) {
+                item.style.display = 'block';
+            } else {
+                item.style.display = 'none';
+            }
+        });
+        
+        // Update statistics based on visible items
+        updateStatistics();
+    }
+
+    // Event listeners for filtering
+    if (searchInput) {
+        searchInput.addEventListener('input', filterReturns);
+    }
+    filterButtons.forEach(button => {
+        button.addEventListener('change', filterReturns);
+    });
+
+    // Auto-dismiss alerts
+    document.querySelectorAll('.alert-dismissible').forEach(alert => {
+        setTimeout(() => {
+            if (bootstrap.Alert.getOrCreateInstance) {
+                new bootstrap.Alert(alert).close();
+            }
+        }, 5000);
+    });
+
+    // Card hover animations
+    document.querySelectorAll('.returns-card').forEach(card => {
+        card.addEventListener('mouseenter', () => {
+            card.style.transform = 'translateY(-4px)';
+        });
+        card.addEventListener('mouseleave', () => {
+            card.style.transform = 'translateY(0px)';
+        });
+    });
+
+    // Event delegation for dynamically created buttons
+    document.addEventListener('click', function(event) {
+        const target = event.target.closest('button');
+        if (!target) return;
+
+        // Get the parent return item
+        const returnItem = target.closest('.return-item');
+        if (!returnItem) return;
+
+        const itemId = returnItem.dataset.itemId;
+        const farmerPhone = returnItem.dataset.farmerPhone;
+        const farmerName = returnItem.dataset.farmerName;
+
+        // Handle different button types
+        if (target.classList.contains('contact-farmer-btn')) {
+            contactFarmer(farmerPhone, farmerName);
+        } else if (target.classList.contains('toggle-return-form-btn')) {
+            toggleReturnForm(itemId);
+        } else if (target.classList.contains('send-reminder-btn')) {
+            sendReminder(itemId);
+        } else if (target.classList.contains('cancel-return-form-btn')) {
+            toggleReturnForm(itemId);
+        }
+    });
+});
+
+// Update statistics based on current data
+function updateStatistics() {
+    const visibleItems = document.querySelectorAll('.return-item[style="display: block"], .return-item:not([style*="display: none"])');
+    const totalItems = document.querySelectorAll('.return-item');
+    
+    let pendingCount = 0;
+    let overdueCount = 0;
+    let completedCount = 0;
+    
+    visibleItems.forEach(item => {
+        const status = item.dataset.status;
+        if (status === 'overdue') overdueCount++;
+        else if (status === 'pending') pendingCount++;
+        else if (status === 'returned') completedCount++;
+        else pendingCount++; // Include 'ok' status as pending
+    });
+    
+    document.getElementById('totalReusable').textContent = totalItems.length;
+    document.getElementById('pendingReturns').textContent = pendingCount;
+    document.getElementById('overdueReturns').textContent = overdueCount;
+    document.getElementById('completedReturns').textContent = completedCount;
+}
+
+// Toggle return form
+function toggleReturnForm(id) {
+    const form = document.getElementById('returnForm' + id);
+    
+    if (form.style.display === 'block') {
+        form.style.display = 'none';
+    } else {
+        // Hide other open forms
+        document.querySelectorAll('.return-form').forEach(f => {
+            if (f !== form) f.style.display = 'none';
+        });
+        
+        form.style.display = 'block';
+        // Focus on condition select
+        const select = form.querySelector('select[name="condition"]');
+        if (select) select.focus();
+    }
+}
+
+// Contact farmer function
+function contactFarmer(phone, name) {
+    if (phone && phone !== 'No phone' && phone.trim() !== '') {
+        // Create SMS or call link
+        const message = encodeURIComponent(`Hello ${name}, this is a reminder to return your borrowed agricultural equipment. Please return it to the nearest collection point as soon as possible. Thank you.`);
+        
+        // Try to open SMS app
+        if (navigator.userAgent.match(/(iPhone|iPad|iPod|Android)/)) {
+            window.open(`sms:${phone}?body=${message}`);
+        } else {
+            // Fallback for desktop - copy to clipboard
+            navigator.clipboard.writeText(`Phone: ${phone}\nMessage: ${decodeURIComponent(message)}`).then(() => {
+                alert(`Contact details copied to clipboard!\nPhone: ${phone}`);
+            });
+        }
+    } else {
+        alert('No phone number available for this farmer.');
+    }
+}
+
+// Send reminder function
+function sendReminder(requestId) {
+    // This would typically make an AJAX call to send SMS/email reminder
+    if (confirm('Send return reminder to farmer?')) {
+        // Simulate sending reminder
+        setTimeout(() => {
+            alert('Return reminder sent successfully!');
+        }, 1000);
+    }
+}
+
+// Send bulk reminders
+function sendBulkReminders() {
+    const overdueItems = document.querySelectorAll('.return-item[data-status="overdue"][style="display: block"], .return-item[data-status="overdue"]:not([style*="display: none"])');
+    
+    if (overdueItems.length === 0) {
+        alert('No overdue items found to send reminders.');
+        return;
+    }
+    
+    if (confirm(`Send return reminders to ${overdueItems.length} farmers with overdue equipment?`)) {
+        // Simulate bulk reminder sending
+        setTimeout(() => {
+            alert(`Bulk reminders sent to ${overdueItems.length} farmers successfully!`);
+        }, 1500);
+    }
+}
+
+// Export returns report
+function exportReturnsReport() {
+    const visibleItems = document.querySelectorAll('.return-item[style="display: block"], .return-item:not([style*="display: none"])');
+    let csv = 'Farmer Name,Phone,Ward,Equipment,Category,Approval Date,Days Since Approval,Status,Expected Return Date\n';
+    
+    visibleItems.forEach(item => {
+        const card = item.querySelector('.returns-card');
+        const farmerName = card.querySelector('h6').textContent.trim();
+        const phone = card.querySelector('.fa-phone').nextSibling.textContent.trim();
+        const ward = card.querySelector('.fa-map-marker-alt').nextSibling.textContent.trim();
+        const equipment = card.querySelector('.equipment-icon').nextElementSibling.querySelector('h6').textContent.trim();
+        const category = card.querySelector('.equipment-icon').nextElementSibling.querySelector('small').textContent.split('•')[0].trim();
+        const days = item.dataset.days;
+        const status = item.dataset.status;
+        
+        // Calculate approval and expected return dates
+        const approvalDate = new Date();
+        approvalDate.setDate(approvalDate.getDate() - parseInt(days));
+        const expectedReturn = new Date(approvalDate);
+        expectedReturn.setDate(expectedReturn.getDate() + 7);
+        
+        csv += `"${farmerName}","${phone}","${ward}","${equipment}","${category}","${approvalDate.toLocaleDateString()}","${days}","${status.toUpperCase()}","${expectedReturn.toLocaleDateString()}"\n`;
+    });
+    
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'returns_report_' + new Date().toISOString().split('T')[0] + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    window.URL.revokeObjectURL(url);
+}
+</script>
+
+</body>
+</html>

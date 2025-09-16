@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Seasonal Distribution Report - AgroMovers+</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f8f9fa; }
+        .container { margin-top: 40px; max-width: 1200px; }
+        .card-icon { font-size: 2rem; }
+        .navbar-brand { font-weight: bold; font-size: 1.5rem; }
+        .status-approved { color: #198754; }
+        .status-pending { color: #ffc107; }
+        .status-rejected { color: #dc3545; }
+        .season-badge {
+            font-size: 0.85rem;
+            padding: 0.4rem 0.8rem;
+            border-radius: 20px;
+        }
+        .season-icon {
+            width: 45px;
+            height: 45px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.2rem;
+            margin-right: 15px;
+        }
+        .season-long-rains { background: linear-gradient(45deg, #28a745, #20c997); }
+        .season-short-rains { background: linear-gradient(45deg, #17a2b8, #007bff); }
+        .season-dry { background: linear-gradient(45deg, #ffc107, #fd7e14); }
+    </style>
+</head>
+<body>
+
+<!-- Navigation -->
+<nav class="navbar navbar-dark bg-dark">
+    <div class="container-fluid">
+        <a class="navbar-brand" href="/admin/reports">
+            <i class="fas fa-seedling"></i> AgroMovers+
+        </a>
+        <ul class="navbar-nav ms-auto d-flex flex-row">
+            <li class="nav-item"><a class="nav-link text-danger" href="/logout"><i class="fas fa-sign-out-alt"></i> Logout</a></li>
+        </ul>
+    </div>
+</nav>
+
+<!-- Main Content -->
+<div class="container">
+    <div class="text-center mb-4">
+        <h2><i class="fas fa-calendar-week text-primary"></i> Seasonal Distribution Report</h2>
+        <p class="text-muted">Equipment request patterns across agricultural seasons</p>
+    </div>
+
+    <!-- Error Display -->
+    <div th:if="${error}" class="alert alert-danger" role="alert">
+        <i class="fas fa-exclamation-triangle"></i> <span th:text="${error}"></span>
+    </div>
+
+    <!-- Season Summary Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card bg-success text-white text-center">
+                <div class="card-body">
+                    <i class="fas fa-cloud-rain card-icon"></i>
+                    <h4 th:text="${longRainsCount ?: '0'}">0</h4>
+                    <small>Long Rains</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-info text-white text-center">
+                <div class="card-body">
+                    <i class="fas fa-cloud-drizzle card-icon"></i>
+                    <h4 th:text="${shortRainsCount ?: '0'}">0</h4>
+                    <small>Short Rains</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-warning text-white text-center">
+                <div class="card-body">
+                    <i class="fas fa-sun card-icon"></i>
+                    <h4 th:text="${drySeasonCount ?: '0'}">0</h4>
+                    <small>Dry Season</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-primary text-white text-center">
+                <div class="card-body">
+                    <i class="fas fa-calendar-alt card-icon"></i>
+                    <h4 th:text="${totalSeasonalRequests ?: '0'}">0</h4>
+                    <small>Total Requests</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Seasonal Breakdown Table -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-primary text-white">
+            <i class="fas fa-chart-bar"></i> Seasonal Request Status Breakdown
+        </div>
+        <div class="card-body p-0">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Season</th>
+                        <th><i class="fas fa-check-circle status-approved"></i> Approved</th>
+                        <th><i class="fas fa-clock status-pending"></i> Pending</th>
+                        <th><i class="fas fa-times-circle status-rejected"></i> Rejected</th>
+                        <th>Total</th>
+                        <th><i class="fas fa-percentage"></i> Success Rate</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- Long Rains Season -->
+                    <tr th:if="${longRainsCount != null and longRainsCount > 0}">
+                        <td>
+                            <div class="d-flex align-items-center">
+                                <div class="season-icon season-long-rains">
+                                    <i class="fas fa-cloud-rain"></i>
+                                </div>
+                                <span>Long Rains Season</span>
+                            </div>
+                        </td>
+                        <td class="status-approved fw-bold" th:text="${longRainsApproved ?: '0'}">0</td>
+                        <td class="status-pending fw-bold" th:text="${longRainsPending ?: '0'}">0</td>
+                        <td class="status-rejected fw-bold" th:text="${longRainsRejected ?: '0'}">0</td>
+                        <td class="fw-bold" th:text="${longRainsCount}">0</td>
+                        <td>
+                            <div class="progress" style="height: 20px;"
+                                 th:with="successRate=${longRainsCount > 0 ? (longRainsApproved ?: 0) * 100 / longRainsCount : 0}">
+                                <div class="progress-bar bg-success" role="progressbar"
+                                     th:style="'width: ' + ${successRate} + '%'"
+                                     th:text="${#numbers.formatDecimal(successRate, 1, 1) + '%'}">0%</div>
+                            </div>
+                        </td>
+                    </tr>
+                    
+                    <!-- Short Rains Season -->
+                    <tr th:if="${shortRainsCount != null and shortRainsCount > 0}">
+                        <td>
+                            <div class="d-flex align-items-center">
+                                <div class="season-icon season-short-rains">
+                                    <i class="fas fa-cloud-drizzle"></i>
+                                </div>
+                                <span>Short Rains Season</span>
+                            </div>
+                        </td>
+                        <td class="status-approved fw-bold" th:text="${shortRainsApproved ?: '0'}">0</td>
+                        <td class="status-pending fw-bold" th:text="${shortRainsPending ?: '0'}">0</td>
+                        <td class="status-rejected fw-bold" th:text="${shortRainsRejected ?: '0'}">0</td>
+                        <td class="fw-bold" th:text="${shortRainsCount}">0</td>
+                        <td>
+                            <div class="progress" style="height: 20px;"
+                                 th:with="successRate=${shortRainsCount > 0 ? (shortRainsApproved ?: 0) * 100 / shortRainsCount : 0}">
+                                <div class="progress-bar bg-success" role="progressbar"
+                                     th:style="'width: ' + ${successRate} + '%'"
+                                     th:text="${#numbers.formatDecimal(successRate, 1, 1) + '%'}">0%</div>
+                            </div>
+                        </td>
+                    </tr>
+                    
+                    <!-- Dry Season -->
+                    <tr th:if="${drySeasonCount != null and drySeasonCount > 0}">
+                        <td>
+                            <div class="d-flex align-items-center">
+                                <div class="season-icon season-dry">
+                                    <i class="fas fa-sun"></i>
+                                </div>
+                                <span>Dry Season</span>
+                            </div>
+                        </td>
+                        <td class="status-approved fw-bold" th:text="${drySeasonApproved ?: '0'}">0</td>
+                        <td class="status-pending fw-bold" th:text="${drySeasonPending ?: '0'}">0</td>
+                        <td class="status-rejected fw-bold" th:text="${drySeasonRejected ?: '0'}">0</td>
+                        <td class="fw-bold" th:text="${drySeasonCount}">0</td>
+                        <td>
+                            <div class="progress" style="height: 20px;"
+                                 th:with="successRate=${drySeasonCount > 0 ? (drySeasonApproved ?: 0) * 100 / drySeasonCount : 0}">
+                                <div class="progress-bar bg-success" role="progressbar"
+                                     th:style="'width: ' + ${successRate} + '%'"
+                                     th:text="${#numbers.formatDecimal(successRate, 1, 1) + '%'}">0%</div>
+                            </div>
+                        </td>
+                    </tr>
+                    
+                    <!-- No Data Message -->
+                    <tr th:if="${(longRainsCount ?: 0) + (shortRainsCount ?: 0) + (drySeasonCount ?: 0) == 0}">
+                        <td colspan="6" class="text-center text-muted py-4">
+                            <i class="fas fa-info-circle fa-2x mb-2"></i><br>
+                            No seasonal request data available at the moment.
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Equipment Distribution Table -->
+    <div class="card shadow-sm" th:if="${equipmentSeasonalData != null and !equipmentSeasonalData.empty}">
+        <div class="card-header bg-secondary text-white">
+            <i class="fas fa-tools"></i> Popular Equipment by Season
+        </div>
+        <div class="card-body p-0">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Equipment Type</th>
+                        <th class="text-center">Long Rains</th>
+                        <th class="text-center">Short Rains</th>
+                        <th class="text-center">Dry Season</th>
+                        <th class="text-center">Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="equipment : ${equipmentSeasonalData}">
+                        <td>
+                            <div class="d-flex align-items-center">
+                                <i class="fas text-success me-2" 
+                                   th:class="${equipment.name != null and equipment.name.toLowerCase().contains('tractor') ? 'fa-tractor' :
+                                             (equipment.name != null and equipment.name.toLowerCase().contains('plow') ? 'fa-seedling' :
+                                             (equipment.name != null and equipment.name.toLowerCase().contains('harvester') ? 'fa-cut' :
+                                             (equipment.name != null and equipment.name.toLowerCase().contains('pump') ? 'fa-tint' : 'fa-tools')))}"></i>
+                                <span th:text="${equipment.name ?: 'Unknown Equipment'}">Equipment</span>
+                            </div>
+                        </td>
+                        <td class="text-center">
+                            <span class="badge bg-success" th:text="${equipment.longRains ?: '0'}">0</span>
+                        </td>
+                        <td class="text-center">
+                            <span class="badge bg-info" th:text="${equipment.shortRains ?: '0'}">0</span>
+                        </td>
+                        <td class="text-center">
+                            <span class="badge bg-warning" th:text="${equipment.drySeason ?: '0'}">0</span>
+                        </td>
+                        <td class="text-center">
+                            <span class="badge bg-primary" th:text="${equipment.total ?: '0'}">0</span>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- No Equipment Data Message -->
+    <div class="card shadow-sm" th:if="${equipmentSeasonalData == null or equipmentSeasonalData.empty}">
+        <div class="card-header bg-secondary text-white">
+            <i class="fas fa-tools"></i> Equipment by Season
+        </div>
+        <div class="card-body text-center py-5">
+            <i class="fas fa-tools fa-3x text-muted mb-3"></i>
+            <p class="text-muted">Equipment seasonal distribution data will appear here once requests are processed.</p>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

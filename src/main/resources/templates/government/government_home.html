@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Officer Dashboard - AgroMovers+</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { background-color: #f8f9fa; }
+        .dashboard-container { margin: 20px auto; max-width: 1400px; }
+        .dash-card {
+            transition: all 0.3s ease;
+            border: none;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .dash-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+        }
+        .metric-card {
+            padding: 1.5rem;
+            text-align: center;
+            color: white;
+            border-radius: 12px;
+            margin-bottom: 1rem;
+        }
+        .metric-pending { background: linear-gradient(135deg, #ff6b6b, #ee5a52); }
+        .metric-approved { background: linear-gradient(135deg, #51cf66, #40c057); }
+        .metric-rejected { background: linear-gradient(135deg, #ffc107, #ffb300); }
+        .metric-overdue { background: linear-gradient(135deg, #dc3545, #c82333); }
+        .metric-lowstock { background: linear-gradient(135deg, #6f42c1, #5a32a3); }
+        .metric-today { background: linear-gradient(135deg, #17a2b8, #138496); }
+
+        .alert-urgent { 
+            border-left: 4px solid #dc3545; 
+            background-color: #fff5f5;
+            border-color: #fed7d7;
+        }
+        
+        .announcement-item {
+            transition: background-color 0.2s ease;
+        }
+        .announcement-item:hover {
+            background-color: #f8f9fa;
+        }
+        
+        .bg-purple {
+            background-color: #6f42c1 !important;
+        }
+        
+        .inventory-alert {
+            padding: 0.5rem 1rem;
+            margin: 0.25rem 0;
+            border-left: 4px solid #ffc107;
+            background-color: #fff3cd;
+            border-radius: 0 8px 8px 0;
+        }
+        .warehouse-badge {
+            background-color: #e9ecef;
+            color: #495057;
+            padding: 0.25rem 0.5rem;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            margin: 0.125rem;
+        }
+    </style>
+</head>
+<body>
+
+<!-- Navigation -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+    <div class="container-fluid">
+        <a class="navbar-brand" href="/government/dashboard">
+            <i class="fas fa-seedling"></i> AgroMovers+
+        </a>
+        <div class="collapse navbar-collapse">
+            <ul class="navbar-nav ms-auto">
+                <li class="nav-item"><a class="nav-link active" href="/government/dashboard"><i class="fas fa-tachometer-alt"></i> Dashboard</a></li>
+                <li class="nav-item"><a class="nav-link" href="/government/requests"><i class="fas fa-clipboard-list"></i> Requests</a></li>
+                <li class="nav-item"><a class="nav-link" href="/government/distributions"><i class="fas fa-truck"></i> Distributions</a></li>
+                <li class="nav-item"><a class="nav-link" href="/government/inventory"><i class="fas fa-warehouse"></i> Inventory</a></li>
+                <li class="nav-item"><a class="nav-link" href="/government/returns"><i class="fas fa-undo"></i> Returns</a></li>
+                <li class="nav-item"><a class="nav-link" href="/government/feedback"><i class="fas fa-comments"></i> Feedback</a></li>
+                <li class="nav-item"><a class="nav-link" href="/government/announcements"><i class="fas fa-bullhorn"></i> Announcements</a></li>
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle" href="#" id="officerDropdown" role="button" data-bs-toggle="dropdown">
+                        <i class="fas fa-user-circle"></i> <span th:text="${officerName ?: 'Officer'}">Officer Name</span>
+                    </a>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item" href="/government/profile"><i class="fas fa-user-edit"></i> Profile</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item text-danger" href="/logout"><i class="fas fa-sign-out-alt"></i> Logout</a></li>
+                    </ul>
+                </div>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<!-- Main Content -->
+<div class="container dashboard-container">
+
+    <!-- Welcome Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h2 class="text-dark mb-1">
+                        <i class="fas fa-tachometer-alt text-primary"></i> Officer Dashboard
+                    </h2>
+                    <p class="text-muted mb-0">Welcome back, <strong th:text="${officerName ?: 'Officer'}">Officer Name</strong></p>
+                </div>
+                <div class="text-end">
+                    <small class="text-muted">
+                        <i class="fas fa-clock"></i>
+                        Last updated: <span th:text="${#temporals.format(#temporals.createNow(), 'dd MMM yyyy, HH:mm')}"></span>
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Error/Success Messages -->
+    <div th:if="${error}" class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="fas fa-exclamation-triangle"></i>
+        <span th:text="${error}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+
+    <div th:if="${success}" class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="fas fa-check-circle"></i>
+        <span th:text="${success}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+
+    <!-- Urgent Actions Alert -->
+    <div th:if="${(pendingRequests ?: 0) > 0 or (overdueReturns ?: 0) > 0 or (lowStockItems ?: 0) > 0}" class="alert alert-urgent" role="alert">
+        <div class="d-flex align-items-center">
+            <i class="fas fa-exclamation-triangle fa-2x me-3 text-danger"></i>
+            <div>
+                <strong>Action Required:</strong>
+                <div class="mt-1">
+                    <span th:if="${pendingRequests > 0}">
+                        <i class="fas fa-clipboard-list"></i> <span th:text="${pendingRequests}"></span> pending requests
+                    </span>
+                    <span th:if="${pendingRequests > 0 and (overdueReturns > 0 or lowStockItems > 0)}"> • </span>
+                    <span th:if="${overdueReturns > 0}">
+                        <i class="fas fa-exclamation-circle"></i> <span th:text="${overdueReturns}"></span> overdue returns
+                    </span>
+                    <span th:if="${overdueReturns > 0 and lowStockItems > 0}"> • </span>
+                    <span th:if="${lowStockItems > 0}">
+                        <i class="fas fa-warehouse"></i> <span th:text="${lowStockItems}"></span> low stock alerts
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Personal Metrics Dashboard -->
+    <div class="row mb-4">
+        <div class="col-xl-2 col-md-4 col-sm-6">
+            <div class="metric-card metric-pending">
+                <i class="fas fa-hourglass-half fa-2x mb-2"></i>
+                <h3 th:text="${pendingRequests ?: '0'}">0</h3>
+                <small>Pending Reviews</small>
+            </div>
+        </div>
+        <div class="col-xl-2 col-md-4 col-sm-6">
+            <div class="metric-card metric-approved">
+                <i class="fas fa-check-circle fa-2x mb-2"></i>
+                <h3 th:text="${myTotalApprovals ?: '0'}">0</h3>
+                <small>My Approvals</small>
+            </div>
+        </div>
+        <div class="col-xl-2 col-md-4 col-sm-6">
+            <div class="metric-card metric-today">
+                <i class="fas fa-calendar-day fa-2x mb-2"></i>
+                <h3 th:text="${myApprovalsToday ?: '0'}">0</h3>
+                <small>Today's Actions</small>
+            </div>
+        </div>
+        <div class="col-xl-2 col-md-4 col-sm-6">
+            <div class="metric-card metric-overdue">
+                <i class="fas fa-clock fa-2x mb-2"></i>
+                <h3 th:text="${overdueReturns ?: '0'}">0</h3>
+                <small>Overdue Returns</small>
+            </div>
+        </div>
+        <div class="col-xl-2 col-md-4 col-sm-6">
+            <div class="metric-card metric-lowstock">
+                <i class="fas fa-exclamation-triangle fa-2x mb-2"></i>
+                <h3 th:text="${lowStockItems ?: '0'}">0</h3>
+                <small>Low Stock Items</small>
+            </div>
+        </div>
+        <div class="col-xl-2 col-md-4 col-sm-6">
+            <div class="metric-card metric-rejected">
+                <i class="fas fa-times-circle fa-2x mb-2"></i>
+                <h3 th:text="${myTotalRejections ?: '0'}">0</h3>
+                <small>My Rejections</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content Grid -->
+    <div class="row">
+        <!-- System Announcements Section -->
+        <div class="col-lg-8 mb-4">
+            <div class="card dash-card h-100">
+                <div class="card-header bg-primary text-white">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0"><i class="fas fa-bullhorn"></i> System Announcements</h5>
+                    </div>
+                </div>
+                <div class="card-body p-0" style="max-height: 400px; overflow-y: auto;">
+                    <div th:if="${recentAnnouncements != null and !#lists.isEmpty(recentAnnouncements)}">
+                        <div class="announcement-item" th:each="announcement : ${recentAnnouncements}">
+                            <div class="d-flex justify-content-between align-items-start p-3" style="border-bottom: 1px solid #dee2e6;">
+                                <div class="flex-grow-1">
+                                    <div class="d-flex align-items-center mb-2">
+                                        <strong class="text-dark" th:text="${announcement.title}">Announcement Title</strong>
+                                        <span class="badge ms-2" 
+                                              th:classappend="${announcement.visibleTo?.name() == 'OFFICER'} ? 'bg-purple text-white' : (${announcement.visibleTo?.name() == 'ALL'} ? 'bg-success' : 'bg-info')"
+                                              style="font-size: 0.7rem;">
+                                            <span th:if="${announcement.visibleTo?.name() == 'OFFICER'}">OFFICERS</span>
+                                            <span th:if="${announcement.visibleTo?.name() == 'ALL'}">ALL</span>
+                                            <span th:if="${announcement.visibleTo?.name() == 'FARMER'}">FARMERS</span>
+                                        </span>
+                                    </div>
+                                    <p class="text-muted mb-2" th:text="${#strings.abbreviate(announcement.message, 100)}">Announcement message preview...</p>
+                                    <small class="text-muted">
+                                        <i class="fas fa-user me-1"></i>
+                                        <span th:text="${announcement.createdBy?.firstName + ' ' + announcement.createdBy?.lastName}">Creator</span>
+                                        <span class="mx-1">•</span>
+                                        <i class="fas fa-calendar me-1"></i>
+                                        <span th:text="${#temporals.format(announcement.createdAt, 'dd MMM HH:mm')}">Date</span>
+                                    </small>
+                                </div>
+                                <div class="text-end ms-3">
+                                    <div class="btn-group-vertical btn-group-sm">
+                                        <a th:href="@{/government/announcements}" class="btn btn-outline-primary btn-sm">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+                                        <button th:if="${announcement.createdBy?.id == currentOfficer?.id}" 
+                                                class="btn btn-outline-warning btn-sm mt-1"
+                                                onclick="quickEditAnnouncement(this)"
+                                                th:attr="data-id=${announcement.id},data-title=${announcement.title}">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div th:if="${recentAnnouncements == null or #lists.isEmpty(recentAnnouncements)}" class="text-center py-4 text-muted">
+                        <i class="fas fa-bullhorn fa-3x mb-3" style="opacity: 0.3;"></i>
+                        <p>No recent announcements</p>
+                        <small>System announcements will appear here.</small>
+                    </div>
+                </div>
+                <div class="card-footer bg-light">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <small class="text-muted">
+                                <span th:text="${totalAnnouncements ?: 0}">0</span> total announcements
+                            </small>
+                        </div>
+                        <div>
+                            <a href="/government/announcements" class="btn btn-outline-primary btn-sm me-2">
+                                <i class="fas fa-list"></i> View All
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Inventory Status & Low Stock Alerts -->
+        <div class="col-lg-4 mb-4">
+            <div class="card dash-card h-100">
+                <div class="card-header bg-warning text-dark">
+                    <h5 class="mb-0"><i class="fas fa-warehouse"></i> Inventory Status</h5>
+                </div>
+                <div class="card-body">
+                    <!-- Assigned Warehouses -->
+                    <div class="mb-3">
+                        <small class="text-muted">Assigned Warehouses:</small>
+                        <div>
+                            <span th:each="warehouse : ${assignedWarehouses}" class="warehouse-badge" th:text="${warehouse.name}">Warehouse</span>
+                        </div>
+                    </div>
+
+                    <!-- Low Stock Alerts -->
+                    <div th:if="${lowStockDetails != null and !#lists.isEmpty(lowStockDetails)}">
+                        <h6 class="text-danger mb-3"><i class="fas fa-exclamation-triangle"></i> Low Stock Alerts</h6>
+                        <div th:each="item : ${lowStockDetails}" class="inventory-alert">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <strong th:text="${item.equipment.name}">Equipment Name</strong>
+                                    <br>
+                                    <small class="text-muted">
+                                        <i class="fas fa-map-marker-alt"></i> <span th:text="${item.warehouse.name}">Warehouse</span>
+                                    </small>
+                                </div>
+                                <div class="text-end">
+                                    <span class="badge bg-danger" th:text="${item.quantityAvailable + ' ' + item.equipment.unit}">0 units</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div th:if="${lowStockDetails == null or #lists.isEmpty(lowStockDetails)}" class="text-center py-3 text-muted">
+                        <i class="fas fa-check-circle fa-2x mb-2 text-success"></i>
+                        <p>All inventory levels are adequate</p>
+                    </div>
+                </div>
+                <div class="card-footer bg-light text-center">
+                    <a href="/government/inventory" class="btn btn-outline-warning btn-sm">
+                        <i class="fas fa-boxes"></i> Manage Inventory
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Action Cards -->
+    <div class="row g-4 mb-4">
+        <div class="col-lg-3 col-md-6">
+            <a href="/government/requests?status=pending" class="text-decoration-none">
+                <div class="card dash-card text-center">
+                    <div class="card-body">
+                        <i class="fas fa-clipboard-list fa-3x text-primary mb-3"></i>
+                        <h5 class="card-title text-dark">Review Requests</h5>
+                        <p class="card-text text-muted">Process pending farmer equipment requests</p>
+                        <span class="badge bg-primary" th:text="${pendingRequests + ' pending'}">0 pending</span>
+                    </div>
+                </div>
+            </a>
+        </div>
+
+        <div class="col-lg-3 col-md-6">
+            <a href="/government/distributions" class="text-decoration-none">
+                <div class="card dash-card text-center">
+                    <div class="card-body">
+                        <i class="fas fa-truck fa-3x text-info mb-3"></i>
+                        <h5 class="card-title text-dark">Manage Distributions</h5>
+                        <p class="card-text text-muted">Track equipment distribution and returns</p>
+                        <span class="badge bg-info">Active</span>
+                    </div>
+                </div>
+            </a>
+        </div>
+
+        <div class="col-lg-3 col-md-6">
+            <a href="/government/inventory" class="text-decoration-none">
+                <div class="card dash-card text-center">
+                    <div class="card-body">
+                        <i class="fas fa-warehouse fa-3x text-success mb-3"></i>
+                        <h5 class="card-title text-dark">Manage Inventory</h5>
+                        <p class="card-text text-muted">Update stock levels and process returns</p>
+                        <span class="badge bg-warning" th:text="${lowStockItems + ' alerts'}">0 alerts</span>
+                    </div>
+                </div>
+            </a>
+        </div>
+
+        <div class="col-lg-3 col-md-6">
+            <a href="/government/announcements" class="text-decoration-none">
+                <div class="card dash-card text-center">
+                    <div class="card-body">
+                        <i class="fas fa-bullhorn fa-3x text-warning mb-3"></i>
+                        <h5 class="card-title text-dark">Announcements</h5>
+                        <p class="card-text text-muted">Create and manage system announcements</p>
+                        <span class="badge bg-info">Manage</span>
+                    </div>
+                </div>
+            </a>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="row mt-4">
+        <div class="col-12 text-center">
+            <button onclick="window.print()" class="btn btn-outline-secondary me-2">
+                <i class="fas fa-print"></i> Print Report
+            </button>
+            <a href="/government/help" class="btn btn-outline-info">
+                <i class="fas fa-question-circle"></i> Help & Support
+            </a>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Card hover animations
+    document.querySelectorAll('.dash-card').forEach(card => {
+        card.addEventListener('mouseenter', () => {
+            card.style.transform = 'translateY(-6px)';
+        });
+        card.addEventListener('mouseleave', () => {
+            card.style.transform = 'translateY(0px)';
+        });
+    });
+    
+    // Auto-dismiss alerts
+    document.querySelectorAll('.alert-dismissible').forEach(alert => {
+        setTimeout(() => {
+            if (bootstrap.Alert.getOrCreateInstance) {
+                new bootstrap.Alert(alert).close();
+            }
+        }, 5000);
+    });
+});
+
+// Quick edit announcement function
+function quickEditAnnouncement(button) {
+    const id = button.getAttribute('data-id');
+    const title = button.getAttribute('data-title');
+    
+    if (confirm('Edit "' + title + '"? This will take you to the announcements page.')) {
+        window.location.href = '/government/announcements';
+    }
+}
+</script>
+
+</body>
+</html>

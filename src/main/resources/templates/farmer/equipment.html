@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Equipment Catalog - AgroMovers+</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { 
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .page-container { margin: 40px auto; max-width: 1400px; }
+        
+        .page-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+        
+        .filter-section {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 30px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+        }
+        
+        .equipment-card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+            transition: all 0.3s ease;
+            overflow: hidden;
+            height: 100%;
+            border-left: 4px solid;
+        }
+        
+        .equipment-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 35px rgba(0,0,0,0.15);
+        }
+        
+        .equipment-card.seed { border-left-color: #00b894; }
+        .equipment-card.fertilizer { border-left-color: #fdcb6e; }
+        .equipment-card.plough { border-left-color: #6c5ce7; }
+        .equipment-card.machinery { border-left-color: #e17055; }
+        .equipment-card.pesticide { border-left-color: #fd79a8; }
+        .equipment-card.tool { border-left-color: #00cec9; }
+        .equipment-card.tractor { border-left-color: #ff7675; }
+        .equipment-card.sprayer { border-left-color: #74b9ff; }
+        
+        .equipment-header {
+            padding: 20px;
+            border-bottom: 1px solid #f1f3f4;
+        }
+        
+        .equipment-body {
+            padding: 20px;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .equipment-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            color: white;
+            margin-bottom: 15px;
+        }
+        
+        .equipment-icon.seed { background: #00b894; }
+        .equipment-icon.fertilizer { background: #fdcb6e; }
+        .equipment-icon.plough { background: #6c5ce7; }
+        .equipment-icon.machinery { background: #e17055; }
+        .equipment-icon.pesticide { background: #fd79a8; }
+        .equipment-icon.tool { background: #00cec9; }
+        .equipment-icon.tractor { background: #ff7675; }
+        .equipment-icon.sprayer { background: #74b9ff; }
+        
+        .equipment-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: #2d3436;
+            margin-bottom: 8px;
+        }
+        
+        .equipment-category {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            margin-bottom: 15px;
+        }
+        
+        .equipment-description {
+            color: #636e72;
+            font-size: 0.9rem;
+            line-height: 1.6;
+            margin-bottom: 15px;
+            flex-grow: 1;
+        }
+        
+        .equipment-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-top: 15px;
+            border-top: 1px solid #f1f3f4;
+            margin-top: auto;
+        }
+        
+        .reusable-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+        
+        .reusable-badge.yes {
+            background: #d1eddb;
+            color: #155724;
+        }
+        
+        .reusable-badge.no {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        
+        .unit-info {
+            color: #6c757d;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+        
+        .request-button {
+            width: 100%;
+            margin-top: 15px;
+            border-radius: 8px;
+            font-weight: 600;
+            padding: 10px;
+            transition: all 0.3s ease;
+        }
+        
+        .request-button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        
+        .season-indicator {
+            background: linear-gradient(135deg, #74b9ff, #0984e3);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 25px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            display: inline-block;
+        }
+        
+        .filter-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .filter-btn {
+            padding: 8px 16px;
+            border: 2px solid #dee2e6;
+            background: white;
+            border-radius: 25px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .filter-btn.active,
+        .filter-btn:hover {
+            border-color: #6c5ce7;
+            background: #6c5ce7;
+            color: white;
+        }
+        
+        .search-box {
+            position: relative;
+        }
+        
+        .search-box .form-control {
+            padding-left: 45px;
+            border-radius: 10px;
+            border: 2px solid #dee2e6;
+            transition: border-color 0.3s ease;
+        }
+        
+        .search-box .form-control:focus {
+            border-color: #6c5ce7;
+            box-shadow: 0 0 0 0.2rem rgba(108, 92, 231, 0.25);
+        }
+        
+        .search-box .search-icon {
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #6c757d;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #6c757d;
+        }
+        
+        .empty-state i {
+            font-size: 4rem;
+            opacity: 0.3;
+            margin-bottom: 20px;
+        }
+        
+        .stats-row {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.05);
+        }
+        
+        .stat-item {
+            text-align: center;
+            padding: 10px;
+        }
+        
+        .stat-number {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #2d3436;
+        }
+        
+        .stat-label {
+            font-size: 0.8rem;
+            color: #6c757d;
+            text-transform: uppercase;
+            font-weight: 600;
+        }
+        
+        @media (max-width: 768px) {
+            .page-container { margin: 20px auto; padding: 0 15px; }
+            .page-header { padding: 20px; }
+            .filter-buttons { justify-content: center; }
+            .equipment-card { margin-bottom: 20px; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Navigation -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+    <div class="container-fluid">
+        <a class="navbar-brand" href="/farmer/home">
+            <i class="fas fa-seedling"></i> AgroMovers+
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarNav">
+            <ul class="navbar-nav ms-auto">
+                <li class="nav-item">
+                    <a class="nav-link" href="/farmer/home">
+                        <i class="fas fa-tachometer-alt"></i> Dashboard
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link active" href="/farmer/equipment">
+                        <i class="fas fa-tools"></i> Equipment
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/farmer/request">
+                        <i class="fas fa-plus-circle"></i> New Request
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/farmer/my-requests">
+                        <i class="fas fa-list"></i> My Requests
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/farmer/feedback">
+                        <i class="fas fa-comments"></i> Feedback
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/farmer/announcements">
+                        <i class="fas fa-bullhorn"></i> Announcements
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link text-danger" href="/logout">
+                        <i class="fas fa-sign-out-alt"></i> Logout
+                    </a>
+                </li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<!-- Main Content -->
+<div class="container page-container">
+    
+    <!-- Page Header -->
+    <div class="page-header">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <h1 class="mb-2">
+                    <i class="fas fa-tools me-2"></i>
+                    Equipment Catalog
+                </h1>
+                <p class="mb-2 opacity-75">
+                    Browse available agricultural equipment for your farming needs
+                </p>
+                <div class="season-indicator">
+                    <i class="fas fa-calendar-alt me-1"></i>
+                    Current Season: <span th:text="${currentSeason != null ? currentSeason.name : 'Unknown'}">Current Season</span>
+                </div>
+            </div>
+            <div class="col-md-4 text-end">
+                <div class="d-none d-md-block">
+                    <i class="fas fa-warehouse" style="font-size: 4rem; opacity: 0.3;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Equipment Statistics -->
+    <div class="stats-row">
+        <div class="row">
+            <div class="col-md-3 col-6">
+                <div class="stat-item">
+                    <div class="stat-number" id="total-equipment">0</div>
+                    <div class="stat-label">Total Items</div>
+                </div>
+            </div>
+            <div class="col-md-3 col-6">
+                <div class="stat-item">
+                    <div class="stat-number" id="reusable-count">0</div>
+                    <div class="stat-label">Reusable</div>
+                </div>
+            </div>
+            <div class="col-md-3 col-6">
+                <div class="stat-item">
+                    <div class="stat-number" id="consumable-count">0</div>
+                    <div class="stat-label">Consumable</div>
+                </div>
+            </div>
+            <div class="col-md-3 col-6">
+                <div class="stat-item">
+                    <div class="stat-number" id="categories-count">0</div>
+                    <div class="stat-label">Categories</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Search and Filter Section -->
+    <div class="filter-section">
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                <label class="form-label fw-semibold">
+                    <i class="fas fa-search me-2"></i>Search Equipment
+                </label>
+                <div class="search-box">
+                    <input type="text" class="form-control" id="searchInput" 
+                           placeholder="Search by name, category, or description...">
+                    <i class="fas fa-search search-icon"></i>
+                </div>
+            </div>
+            <div class="col-md-6 mb-3">
+                <label class="form-label fw-semibold">
+                    <i class="fas fa-filter me-2"></i>Quick Actions
+                </label>
+                <div class="d-flex gap-2">
+                    <a href="/farmer/request" class="btn btn-primary flex-fill">
+                        <i class="fas fa-plus-circle me-1"></i>Make Request
+                    </a>
+                    <a href="/farmer/my-requests" class="btn btn-outline-secondary flex-fill">
+                        <i class="fas fa-history me-1"></i>My Requests
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        <div class="row">
+            <div class="col-12">
+                <label class="form-label fw-semibold">
+                    <i class="fas fa-tags me-2"></i>Filter by Category
+                </label>
+                <div class="filter-buttons">
+                    <button class="filter-btn active" data-category="all">
+                        <i class="fas fa-th me-1"></i>All Categories
+                    </button>
+                    <button class="filter-btn" data-category="SEED">
+                        <i class="fas fa-seedling me-1"></i>Seeds
+                    </button>
+                    <button class="filter-btn" data-category="FERTILIZER">
+                        <i class="fas fa-flask me-1"></i>Fertilizers
+                    </button>
+                    <button class="filter-btn" data-category="PLOUGH">
+                        <i class="fas fa-tractor me-1"></i>Ploughs
+                    </button>
+                    <button class="filter-btn" data-category="MACHINERY">
+                        <i class="fas fa-cogs me-1"></i>Machinery
+                    </button>
+                    <button class="filter-btn" data-category="PESTICIDE">
+                        <i class="fas fa-spray-can me-1"></i>Pesticides
+                    </button>
+                    <button class="filter-btn" data-category="TOOL">
+                        <i class="fas fa-hammer me-1"></i>Tools
+                    </button>
+                    <button class="filter-btn" data-category="TRACTOR">
+                        <i class="fas fa-truck me-1"></i>Tractors
+                    </button>
+                    <button class="filter-btn" data-category="SPRAYER">
+                        <i class="fas fa-spray-can me-1"></i>Sprayers
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Equipment Grid -->
+    <div class="row g-4" id="equipmentGrid">
+        <!-- Equipment cards will be populated here by JavaScript -->
+        <div th:each="equipment : ${equipmentList}" class="col-lg-4 col-md-6" 
+             th:data-category="${equipment.category.name()}" 
+             th:data-name="${equipment.name}"
+             th:data-description="${equipment.description}">
+            
+            <div class="equipment-card d-flex flex-column" 
+                 th:classappend="${#strings.toLowerCase(equipment.category.name())}">
+                
+                <div class="equipment-header">
+                    <div class="d-flex align-items-start">
+                        <div class="equipment-icon" 
+                             th:classappend="${#strings.toLowerCase(equipment.category.name())}">
+                            <i th:class="${equipment.category.name() == 'SEED' ? 'fas fa-seedling' : 
+                                         equipment.category.name() == 'FERTILIZER' ? 'fas fa-flask' :
+                                         equipment.category.name() == 'PLOUGH' ? 'fas fa-tractor' :
+                                         equipment.category.name() == 'MACHINERY' ? 'fas fa-cogs' :
+                                         equipment.category.name() == 'PESTICIDE' ? 'fas fa-spray-can' :
+                                         equipment.category.name() == 'TOOL' ? 'fas fa-hammer' :
+                                         equipment.category.name() == 'TRACTOR' ? 'fas fa-truck' :
+                                         equipment.category.name() == 'SPRAYER' ? 'fas fa-spray-can' :
+                                         'fas fa-tools'}"></i>
+                        </div>
+                        <div class="ms-3 flex-grow-1">
+                            <div class="equipment-title" th:text="${equipment.name}">Equipment Name</div>
+                            <span class="equipment-category" 
+                                  th:classappend="'bg-' + ${#strings.toLowerCase(equipment.category.name())}"
+                                  th:text="${equipment.category.name()}">Category</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="equipment-body">
+                    <div class="equipment-description" th:text="${equipment.description ?: 'No description available'}">
+                        Equipment description goes here...
+                    </div>
+                    
+                    <div class="equipment-meta">
+                        <div>
+                            <div class="reusable-badge" 
+                                 th:classappend="${equipment.isReusable ? 'yes' : 'no'}">
+                                <i th:class="${equipment.isReusable ? 'fas fa-recycle' : 'fas fa-times-circle'}" class="me-1"></i>
+                                <span th:text="${equipment.isReusable ? 'Reusable' : 'Consumable'}">Type</span>
+                            </div>
+                            <div class="unit-info mt-2">
+                                <i class="fas fa-balance-scale me-1"></i>
+                                Unit: <span th:text="${equipment.unit}">unit</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <a href="/farmer/request" class="btn btn-primary request-button">
+                        <i class="fas fa-paper-plane me-2"></i>Request This Equipment
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Empty State -->
+    <div class="empty-state d-none" id="emptyState">
+        <i class="fas fa-search"></i>
+        <h4>No Equipment Found</h4>
+        <p>Try adjusting your search criteria or filter options.</p>
+        <button class="btn btn-primary" onclick="clearFilters()">
+            <i class="fas fa-refresh me-2"></i>Clear Filters
+        </button>
+    </div>
+
+    <!-- Loading State -->
+    <div class="text-center py-5" id="loadingState">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Loading equipment...</span>
+        </div>
+        <div class="mt-2">Loading equipment catalog...</div>
+    </div>
+
+</div>
+
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+<!-- Custom JavaScript -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const searchInput = document.getElementById('searchInput');
+    const filterButtons = document.querySelectorAll('.filter-btn');
+    const equipmentGrid = document.getElementById('equipmentGrid');
+    const emptyState = document.getElementById('emptyState');
+    const loadingState = document.getElementById('loadingState');
+    
+    let currentFilter = 'all';
+    let currentSearch = '';
+    
+    // Hide loading state once page is loaded
+    setTimeout(() => {
+        loadingState.style.display = 'none';
+        updateStatistics();
+    }, 500);
+
+    // Search functionality
+    searchInput.addEventListener('input', function() {
+        currentSearch = this.value.toLowerCase().trim();
+        filterEquipment();
+    });
+
+    // Category filter functionality
+    filterButtons.forEach(button => {
+        button.addEventListener('click', function() {
+            // Update active button
+            filterButtons.forEach(btn => btn.classList.remove('active'));
+            this.classList.add('active');
+            
+            currentFilter = this.dataset.category;
+            filterEquipment();
+        });
+    });
+
+    function filterEquipment() {
+        const equipmentCards = document.querySelectorAll('[data-category]');
+        let visibleCount = 0;
+        
+        equipmentCards.forEach(card => {
+            const category = card.dataset.category;
+            const name = card.dataset.name?.toLowerCase() || '';
+            const description = card.dataset.description?.toLowerCase() || '';
+            
+            const matchesCategory = currentFilter === 'all' || category === currentFilter;
+            const matchesSearch = currentSearch === '' || 
+                                name.includes(currentSearch) || 
+                                description.includes(currentSearch) ||
+                                category.toLowerCase().includes(currentSearch);
+            
+            if (matchesCategory && matchesSearch) {
+                card.style.display = '';
+                card.classList.remove('d-none');
+                visibleCount++;
+            } else {
+                card.style.display = 'none';
+                card.classList.add('d-none');
+            }
+        });
+        
+        // Show/hide empty state
+        if (visibleCount === 0) {
+            emptyState.classList.remove('d-none');
+            equipmentGrid.classList.add('d-none');
+        } else {
+            emptyState.classList.add('d-none');
+            equipmentGrid.classList.remove('d-none');
+        }
+        
+        updateStatistics();
+    }
+    
+    function updateStatistics() {
+        const allCards = document.querySelectorAll('[data-category]');
+        const visibleCards = document.querySelectorAll('[data-category]:not(.d-none)');
+        
+        // Count total equipment
+        document.getElementById('total-equipment').textContent = visibleCards.length;
+        
+        // Count reusable vs consumable
+        let reusableCount = 0;
+        let consumableCount = 0;
+        
+        visibleCards.forEach(card => {
+            const reusableBadge = card.querySelector('.reusable-badge');
+            if (reusableBadge && reusableBadge.classList.contains('yes')) {
+                reusableCount++;
+            } else {
+                consumableCount++;
+            }
+        });
+        
+        document.getElementById('reusable-count').textContent = reusableCount;
+        document.getElementById('consumable-count').textContent = consumableCount;
+        
+        // Count categories
+        const categories = new Set();
+        visibleCards.forEach(card => {
+            categories.add(card.dataset.category);
+        });
+        document.getElementById('categories-count').textContent = categories.size;
+    }
+    
+    // Clear filters function
+    window.clearFilters = function() {
+        currentFilter = 'all';
+        currentSearch = '';
+        searchInput.value = '';
+        
+        filterButtons.forEach(btn => btn.classList.remove('active'));
+        filterButtons[0].classList.add('active'); // Activate "All Categories"
+        
+        filterEquipment();
+    };
+    
+    // Add smooth animations to cards
+    const equipmentCards = document.querySelectorAll('.equipment-card');
+    equipmentCards.forEach((card, index) => {
+        card.style.animationDelay = `${index * 0.1}s`;
+        card.style.opacity = '0';
+        card.style.transform = 'translateY(20px)';
+        
+        setTimeout(() => {
+            card.style.transition = 'all 0.5s ease';
+            card.style.opacity = '1';
+            card.style.transform = 'translateY(0)';
+        }, index * 100);
+    });
+    
+    // Add hover effects to request buttons
+    const requestButtons = document.querySelectorAll('.request-button');
+    requestButtons.forEach(button => {
+        button.addEventListener('mouseenter', function() {
+            this.style.transform = 'scale(1.05)';
+        });
+        
+        button.addEventListener('mouseleave', function() {
+            this.style.transform = 'scale(1)';
+        });
+    });
+    
+    // Initialize tooltips
+    const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+    const tooltipList = tooltipTriggerList.map(function(tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl);
+    });
+});
+
+// Add keyboard navigation
+document.addEventListener('keydown', function(e) {
+    if (e.key === '/' && !document.activeElement.matches('input, textarea')) {
+        e.preventDefault();
+        document.getElementById('searchInput').focus();
+    }
+});
+</script>
+
+</body>
+</html>

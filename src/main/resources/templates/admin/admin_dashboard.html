@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Admin Dashboard - AgroMovers+</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { background-color: #f8f9fa; }
+        .dashboard-container { margin: 40px auto; max-width: 1200px; }
+        .dash-card {
+            transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+            border: none;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+        .dash-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+        }
+        .card-icon { font-size: 2.5rem; margin-bottom: 15px; }
+        .border-accent-primary { border-left: 5px solid #0d6efd; }
+        .border-accent-success { border-left: 5px solid #198754; }
+        .border-accent-warning { border-left: 5px solid #ffc107; }
+        .border-accent-danger { border-left: 5px solid #dc3545; }
+        .border-accent-info { border-left: 5px solid #0dcaf0; }
+        .border-accent-purple { border-left: 5px solid #6f42c1; }
+        .navbar-brand { font-weight: bold; font-size: 1.5rem; }
+        .text-decoration-none:hover { text-decoration: none !important; }
+    </style>
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+    <div class="container-fluid">
+        <a class="navbar-brand" href="/admin/dashboard">
+            <i class="fas fa-seedling"></i> AgroMovers+
+        </a>
+        <div class="collapse navbar-collapse">
+            <ul class="navbar-nav ms-auto">
+                <li class="nav-item"><a class="nav-link active" href="/admin/dashboard"><i class="fas fa-tachometer-alt"></i> Dashboard</a></li>
+                <li class="nav-item"><a class="nav-link" href="/admin/reports"><i class="fas fa-chart-line"></i> Reports</a></li>
+                <li class="nav-item"><a class="nav-link text-danger" href="/logout"><i class="fas fa-sign-out-alt"></i> Logout</a></li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<!-- Dashboard Content -->
+<div class="container dashboard-container">
+    <div class="row mb-5">
+        <div class="col-12">
+            <h2 class="mb-2"><i class="fas fa-tachometer-alt text-primary"></i> Admin Dashboard</h2>
+            <p class="text-muted mb-0">Quick access to management tools for the AgroMovers+ system</p>
+        </div>
+    </div>
+
+    <!-- Dashboard Cards -->
+    <div class="row g-4">
+        <div class="col-lg-3 col-md-4 col-sm-6">
+            <a href="/admin/create-government" class="text-decoration-none">
+                <div class="card dash-card h-100 border-accent-primary text-center">
+                    <div class="card-body">
+                        <div class="card-icon text-primary"><i class="fas fa-user-plus"></i></div>
+                        <h5 class="card-title text-dark">Register Officer</h5>
+                        <p class="text-muted">Add new government officers to the system</p>
+                    </div>
+                </div>
+            </a>
+        </div>
+
+        <div class="col-lg-3 col-md-4 col-sm-6">
+            <a href="/admin/view-officers" class="text-decoration-none">
+                <div class="card dash-card h-100 border-accent-success text-center">
+                    <div class="card-body">
+                        <div class="card-icon text-success"><i class="fas fa-user-tie"></i></div>
+                        <h5 class="card-title text-dark">View Officers</h5>
+                        <p class="text-muted">Manage and review government officers</p>
+                    </div>
+                </div>
+            </a>
+        </div>
+
+        <div class="col-lg-3 col-md-4 col-sm-6">
+            <a href="/admin/view-farmers" class="text-decoration-none">
+                <div class="card dash-card h-100 border-accent-info text-center">
+                    <div class="card-body">
+                        <div class="card-icon text-info"><i class="fas fa-users"></i></div>
+                        <h5 class="card-title text-dark">View Farmers</h5>
+                        <p class="text-muted">Access registered farmer details</p>
+                    </div>
+                </div>
+            </a>
+        </div>
+
+        <div class="col-lg-3 col-md-4 col-sm-6">
+            <a href="/admin/view-requests" class="text-decoration-none">
+                <div class="card dash-card h-100 border-accent-warning text-center">
+                    <div class="card-body">
+                        <div class="card-icon text-warning"><i class="fas fa-tractor"></i></div>
+                        <h5 class="card-title text-dark">View Requests</h5>
+                        <p class="text-muted">Check pending and approved equipment requests</p>
+                    </div>
+                </div>
+            </a>
+        </div>
+
+        <div class="col-lg-3 col-md-4 col-sm-6">
+            <a href="/admin/view-feedback" class="text-decoration-none">
+                <div class="card dash-card h-100 border-accent-danger text-center">
+                    <div class="card-body">
+                        <div class="card-icon text-danger"><i class="fas fa-comments"></i></div>
+                        <h5 class="card-title text-dark">View Feedback</h5>
+                        <p class="text-muted">Read and manage farmer feedback</p>
+                    </div>
+                </div>
+            </a>
+        </div>
+
+        <div class="col-lg-3 col-md-4 col-sm-6">
+            <a href="/admin/view-announcements" class="text-decoration-none">
+                <div class="card dash-card h-100 border-accent-purple text-center">
+                    <div class="card-body">
+                        <div class="card-icon" style="color: #6f42c1;"><i class="fas fa-bullhorn"></i></div>
+                        <h5 class="card-title text-dark">View Announcements</h5>
+                        <p class="text-muted">Review all published announcements</p>
+                    </div>
+                </div>
+            </a>
+        </div>
+
+        <div class="col-lg-3 col-md-4 col-sm-6">
+            <a href="/admin/create-announcement" class="text-decoration-none">
+                <div class="card dash-card h-100 border-accent-primary text-center">
+                    <div class="card-body">
+                        <div class="card-icon text-primary"><i class="fas fa-plus-circle"></i></div>
+                        <h5 class="card-title text-dark">Create Announcement</h5>
+                        <p class="text-muted">Publish a new system announcement</p>
+                    </div>
+                </div>
+            </a>
+        </div>
+
+        <div class="col-lg-3 col-md-4 col-sm-6">
+            <a th:href="@{/admin/reports}" class="text-decoration-none">
+                <div class="card dash-card h-100 border-accent-success text-center">
+                    <div class="card-body">
+                        <div class="card-icon text-success"><i class="fas fa-chart-pie"></i></div>
+                        <h5 class="card-title text-dark">View Reports</h5>
+                        <p class="text-muted">Access analytics and system reports</p>
+                    </div>
+                </div>
+            </a>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
